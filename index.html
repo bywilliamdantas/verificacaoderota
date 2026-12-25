@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Rota da equipe</title>
-<meta name="claude:search" content="Painel de acompanhamento de rota de técnicos de campo. Mostra quem ainda não saiu de casa, quem está rodando e quem está parado em cada conferência do dia, com busca, filtros, detalhe por técnico e registro de tratativa. Também guarda análises de rastreamento por período. Visual escuro em azul, no estilo de sala de controle de frota.">
+<meta name="claude:search" content="Painel de acompanhamento de rota de técnicos de campo. Mostra quem ainda não saiu de casa, quem está rodando e quem está parado em cada conferência do dia, com busca, filtros, detalhe por técnico e registro de tratativa. Permite cadastrar técnicos por nome e placa, um a um ou em massa, e dividir por equipes. Também guarda análises de rastreamento por período. Visual escuro em azul, no estilo de sala de controle de frota.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap">
 <style>
@@ -27,7 +27,7 @@ header{background:linear-gradient(var(--az),#0b1a30)}header .w{padding-block:18p
 @media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr)}}
 </style>
 <header><div class="w">
-<div class="top"><h1>Rota da equipe</h1><nav><button id="aba-rota">Rota do dia</button><button id="aba-analises">Análises</button></nav></div>
+<div class="top"><h1>Rota da equipe</h1><nav><button id="aba-rota">Rota do dia</button><button id="aba-cadastro">Cadastro</button><button id="aba-analises">Análises</button></nav></div>
 <div id="heroi"><div class="hero"><div id="num">–</div><div><p id="frase">Carregando as conferências…</p><p id="quando" class="mu"></p></div></div>
 <div id="barra"></div><div id="filtros"></div></div>
 </div></header>
@@ -38,14 +38,14 @@ main.w{padding-block:24px 60px}.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-
 .st{display:flex;gap:9px;align-items:center;font-weight:600}.tr{display:flex;gap:4px}.tr i{flex:1;height:26px;border-radius:5px;font:600 13px/26px Sora,sans-serif;text-align:center;color:#05080f;max-width:70px}
 .cab .tr span{flex:1;text-align:center;max-width:70px}.tag{font-size:13px;border:1px solid var(--ln);border-radius:20px;padding:3px 10px;text-align:center;color:var(--mu)}.tag.ok{border-color:var(--R);color:var(--R)}
 @media(max-width:760px){.lin{grid-template-columns:minmax(0,1fr) auto}.lin>:nth-child(2){grid-column:1/-1;grid-row:2}.lin>:nth-child(3){grid-column:1/-1;grid-row:3}.cab>:nth-child(1),.cab>:nth-child(2),.cab>:nth-child(4){display:none}}
-#leg{margin-top:14px}
+#leg{margin-top:14px}.gr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;justify-content:space-between;padding:22px 8px 8px;border-bottom:2px solid var(--ac)}.gr:first-child{padding-top:4px}
 dialog{color:var(--ink);background:var(--pn);border:1px solid var(--ac);border-radius:16px;width:min(560px,calc(100vw - 24px));max-height:88vh;overflow:auto;padding:22px}dialog::backdrop{background:#02040acc}
 dialog ol{list-style:none;margin:16px 0;padding:0}dialog li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--ln)}
 #ops{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}textarea{width:100%;min-height:84px;display:block}.pe{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}.pri{background:#008cff;color:#02101f;border-color:#008cff;font-weight:600}
 </style>
 <main class="w">
 <section id="rota">
-<div class="ctl"><select id="dia" aria-label="Dia"></select><select id="hora" aria-label="Conferência"></select><input id="busca" type="search" placeholder="Buscar técnico, placa ou local" aria-label="Buscar"><select id="lista" aria-label="Lista"><option value="">Todas as listas</option><option value="1">Lista 1</option><option value="2">Lista 2</option></select><button id="copiar">Copiar quem não saiu</button></div>
+<div class="ctl"><select id="dia" aria-label="Dia"></select><select id="hora" aria-label="Conferência"></select><input id="busca" type="search" placeholder="Buscar técnico, placa ou local" aria-label="Buscar"><select id="lista" aria-label="Equipe"><option value="">Todas as equipes</option></select><button id="copiar">Copiar quem não saiu</button></div>
 <div id="tab"></div><p id="leg" class="mu sm"></p>
 </section>
 <style>
@@ -54,29 +54,49 @@ dialog ol{list-style:none;margin:16px 0;padding:0}dialog li{display:grid;grid-te
 .eixo{position:relative;height:22px}.eixo span{position:absolute;transform:translateX(-50%);font-size:13px;color:var(--mu)}.an{padding-bottom:34px}.obs{max-width:68ch;margin-top:14px}
 #lin-det{min-height:26px;margin-top:8px}.dl button{all:unset;cursor:pointer;display:block;width:100%}.dl button:focus-visible{outline:2px solid var(--ac)}
 </style>
+<style>
+#cadastro .gd{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:34px;align-items:start}#cadastro h2{margin-bottom:12px}#cadastro form,#cadastro .bl{margin-bottom:34px}
+.cp{display:grid;gap:10px}.cp label{display:grid;gap:4px;font-size:14px;color:var(--mu)}.cp label>*{color:var(--ink);width:100%}.du{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
+.eq,.tc{list-style:none;margin:0;padding:0}.eq li,.tc li{display:flex;gap:8px 12px;align-items:center;border-bottom:1px solid var(--ln);padding:8px 0}.eq li>:first-child,.tc li>span{flex:1}.eq button,.tc button{padding:6px 12px;font-size:14px}
+.tc input[type=checkbox]{width:22px;min-height:22px;accent-color:#008cff;flex:none}.tc label{display:grid;place-items:center;width:44px;height:44px;margin-left:-10px;flex:none;cursor:pointer}
+#pv{font-size:14px;max-height:280px;overflow:auto;margin:0;padding:0;list-style:none}#pv li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--ln)}
+.per{color:var(--C)}#mv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;padding:10px;background:var(--az);border-radius:10px}
+@media(max-width:820px){#cadastro .gd{grid-template-columns:minmax(0,1fr)}.top nav{flex-wrap:wrap}}
+</style>
+<section id="cadastro" hidden><div class="gd"><div>
+<div class="bl"><h2>Equipes</h2><ul class="eq" id="eqs"></ul><form id="f-eq" class="ctl" style="margin:12px 0 0"><input id="e-nome" placeholder="Nome da nova equipe" aria-label="Nome da nova equipe" maxlength="60"><button>Criar equipe</button></form><p id="e-m" class="sm mu" role="status"></p></div>
+<form id="f-tec" class="cp"><h2>Novo técnico</h2><label>Nome<input id="c-nome" maxlength="90" autocomplete="off"></label><div class="du"><label>Placa<input id="c-placa" maxlength="8" placeholder="ABC1D23" autocomplete="off"></label><label>Equipe<select id="c-eq"></select></label></div><button class="pri">Cadastrar técnico</button><p id="c-m" class="sm mu" role="status"></p></form>
+<form id="f-mas" class="cp"><h2>Cadastro em massa</h2><p class="sm mu">Cole um técnico por linha: nome e placa, e a equipe se quiser. Pode copiar direto do Excel. Quem já existe é atualizado, sem duplicar.</p><label>Lista<textarea id="m-tx" style="min-height:150px" placeholder="Nome do técnico; ABC1D23; Equipe Norte"></textarea></label><label>Equipe para as linhas sem equipe<select id="m-eq"></select></label><ul id="pv"></ul><button class="pri" id="m-ok" disabled>Cadastrar lista</button><p id="m-m" class="sm mu" role="status"></p></form>
+</div><div><h2 id="t-h">Técnicos</h2><div class="ctl"><input id="t-b" type="search" placeholder="Buscar nome ou placa" aria-label="Buscar técnico"><select id="t-eq" aria-label="Filtrar por equipe"></select><button id="t-tod">Selecionar todos</button></div>
+<div id="mv" hidden><b id="mv-n"></b><select id="mv-eq" aria-label="Mover para a equipe"></select><button id="mv-ok" class="pri">Mover</button><button id="mv-x">Excluir</button></div><p id="t-m" class="sm mu" role="status"></p><ul class="tc" id="tecs"></ul></div></div></section>
 <section id="analises" hidden></section>
 </main>
 <dialog id="det"><h2 id="d-n"></h2><p id="d-s" class="mu"></p><ol id="d-h"></ol>
 <h3>Tratativa do dia</h3><div id="ops"></div><textarea id="nota" placeholder="Anotação (opcional)" aria-label="Anotação"></textarea>
 <p id="d-m" class="sm mu" role="status"></p><div class="pe"><button id="fechar">Fechar</button><button id="salvar" class="pri">Salvar</button></div></dialog>
+<dialog id="edt"><form id="f-ed" class="cp"><h2>Editar técnico</h2><label>Nome<input id="x-nome" maxlength="90"></label><div class="du"><label>Placa<input id="x-placa" maxlength="8"></label><label>Equipe<select id="x-eq"></select></label></div><p id="x-m" class="sm mu" role="status"></p><div class="pe"><button type="button" id="x-del" style="margin-right:auto">Excluir</button><button type="button" id="x-f">Fechar</button><button class="pri">Salvar</button></div></form></dialog>
 <script>
 {
 const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const ST={C:['Em casa','C','C'],N:['Não saiu','C','N'],R:['Rodando','R','R'],P:['Parado na rua','P','P'],G:['Na empresa','G','G'],Q:['A confirmar','Q','?'],X:['Sem carro na ZUQ','X','–']};
-const ORD='CNQXPGR',cor=s=>`var(--${(ST[s]||ST.X)[1]})`,fora=s=>s==='C'||s==='N';
+const ST={C:['Em casa','C','C'],N:['Não saiu','C','N'],R:['Rodando','R','R'],P:['Parado na rua','P','P'],G:['Na empresa','G','G'],Q:['A confirmar','Q','?'],X:['Sem carro na ZUQ','X','–'],S:['Aguarda conferência','X','·']};
+const ORD='CNQXSPGR',cor=s=>`var(--${(ST[s]||ST.X)[1]})`,fora=s=>s==='C'||s==='N';
 const OPS=['Cobrado','Justificado','Folga','Resolvido'];
-let db=null,equipe=[],rod=[],trat={},ana=[],dia='',hora='',filtro='',sel=null,op='',chegou=false,erro='';
+let eqs=[],marc=new Set(),ren='',edi=null,db=null,equipe=[],rod=[],trat={},ana=[],dia='',hora='',filtro='',sel=null,op='',chegou=false,erro='';
 const fdia=d=>{const[a,m,x]=d.split('-');return new Date(+a,m-1,+x).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})};
 const dias=()=>[...new Set(rod.map(r=>r.dia))].sort().reverse();
 const doDia=()=>rod.filter(r=>r.dia===dia).sort((a,b)=>a.hora<b.hora?-1:1);
 const atual=()=>{const l=doDia();return l.find(r=>r.hora===hora)||l.at(-1)};
-const passos=(id,ate)=>doDia().filter(r=>r.hora<=ate).map(r=>({hora:r.hora,...(r.m[id]||{s:'X',l:'Sem dado',p:''})}));
-function linhas(){const r=atual();if(!r)return[];return equipe.filter(t=>r.m[t.id]).map(t=>({...t,...r.m[t.id],tr:trat[dia+'_'+t.id]}))}
+const passos=(id,ate)=>doDia().filter(r=>r.hora<=ate).map(r=>({hora:r.hora,...(r.m[id]||{s:'S',l:'Sem dado nesta conferência',p:''})}));
+const nomeEq=g=>eqs.find(x=>x.id===g)?.nome||'Sem equipe',temEq=g=>eqs.some(x=>x.id===g);
+const ultima=r=>r===[...rod].sort((a,b)=>a.ts<b.ts?1:-1)[0];
+const naEq=(t,g)=>!g||(g==='-'?!temEq(t.g):t.g===g);
+function linhas(){const r=atual();if(!r)return[];return equipe.filter(t=>naEq(t,$('lista').value)&&(r.m[t.id]||ultima(r))).map(t=>({...t,...(r.m[t.id]||{s:'S',l:'Entra na próxima conferência',p:''}),tr:trat[dia+'_'+t.id]}))}
+const grupos=L=>[...eqs.map(x=>[x.nome,L.filter(t=>t.g===x.id)]),['Sem equipe',L.filter(t=>!temEq(t.g))]].filter(x=>x[1].length);
 function rota(){
   const ds=dias();if(!ds.includes(dia))dia=ds[0]||'';const r=atual(),L=linhas();
   if(!r){$('num').textContent='–';$('frase').textContent=erro||(chegou?'Nenhuma conferência ainda':'Carregando as conferências…');$('quando').textContent=chegou&&!erro?'Peça ao Claude: “atualiza a rota da equipe”.':'';$('barra').innerHTML=$('filtros').innerHTML=$('tab').innerHTML='';return}
   const n=L.filter(t=>fora(t.s)).length;$('num').textContent=n;$('num').style.color=n?'var(--C)':'var(--R)';
-  $('frase').textContent=(n===1?'técnico ainda não saiu':'técnicos ainda não saíram')+`, de ${L.length} acompanhados`;
+  $('frase').textContent=(n===1?'técnico ainda não saiu':'técnicos ainda não saíram')+`, de ${L.filter(t=>t.s!=='S').length} acompanhados`;
   $('quando').textContent=`Conferência das ${r.hora}, ${fdia(r.dia)}`+(r.aviso?'. '+r.aviso:'');
   const ks=[...ORD].filter(k=>L.some(t=>t.s===k)),c=k=>L.filter(t=>t.s===k).length;
   $('barra').innerHTML=ks.map(k=>`<i style="flex:${c(k)};background:${cor(k)}" title="${ST[k][0]}: ${c(k)}"></i>`).join('');
@@ -84,13 +104,14 @@ function rota(){
   $('dia').innerHTML=ds.map(d=>`<option value="${e(d)}" ${d===dia?'selected':''}>${e(fdia(d))}</option>`).join('');
   $('hora').innerHTML=doDia().reverse().map((x,i)=>`<option value="${e(x.hora)}" ${x===r?'selected':''}>${e(x.hora)}${i?'':' (última)'}</option>`).join('');
   tabela()}
-function tabela(){const r=atual();if(!r)return;const q=$('busca').value.trim().toLowerCase(),g=$('lista').value,hs=passos('',r.hora).slice(-8);
-  const L=linhas().filter(t=>(!filtro||t.s===filtro)&&(!g||t.g===g)&&(!q||(t.n+' '+t.id+' '+t.l).toLowerCase().includes(q))).sort((a,b)=>ORD.indexOf(a.s)-ORD.indexOf(b.s)||a.n.localeCompare(b.n));
+function tabela(){const r=atual();if(!r)return;const q=$('busca').value.trim().toLowerCase(),hs=passos('',r.hora).slice(-8),T=linhas();
+  const L=T.filter(t=>(!filtro||t.s===filtro)&&(!q||(t.n+' '+t.placa+' '+t.l).toLowerCase().includes(q))).sort((a,b)=>ORD.indexOf(a.s)-ORD.indexOf(b.s)||a.n.localeCompare(b.n));
+  const lin=t=>`<button class="lin" data-id="${e(t.id)}"><span><b>${e(t.n)}</b><span class="mu sm">${e(t.placa||'Sem placa')}</span></span><span><span class="st"><i class="pt" style="background:${cor(t.s)}"></i>${e((ST[t.s]||ST.X)[0])}</span><span class="mu sm">${e(t.l)}${t.p?' · posição '+e(t.p):''}</span></span><span class="tr">${passos(t.id,r.hora).slice(-8).map(p=>`<i style="background:${cor(p.s)}" title="${e(p.hora)}: ${e((ST[p.s]||ST.X)[0])}">${(ST[p.s]||ST.X)[2]}</i>`).join('')}</span><span class="tag ${t.tr?.status?'ok':''}">${e(t.tr?.status||'Abrir')}</span></button>`;
   $('tab').innerHTML=`<div class="lin cab"><span>Técnico</span><span>Situação</span><span class="tr">${hs.map(h=>`<span>${e(h.hora)}</span>`).join('')}</span><span>Tratativa</span></div>`+
-  (L.map(t=>`<button class="lin" data-id="${e(t.id)}"><span><b>${e(t.n)}</b><span class="mu sm">${e(t.placa||'Sem placa')}</span></span><span><span class="st"><i class="pt" style="background:${cor(t.s)}"></i>${e((ST[t.s]||ST.X)[0])}</span><span class="mu sm">${e(t.l)}${t.p?' · posição '+e(t.p):''}</span></span><span class="tr">${passos(t.id,r.hora).slice(-8).map(p=>`<i style="background:${cor(p.s)}" title="${e(p.hora)}: ${e((ST[p.s]||ST.X)[0])}">${(ST[p.s]||ST.X)[2]}</i>`).join('')}</span><span class="tag ${t.tr?.status?'ok':''}">${e(t.tr?.status||'Abrir')}</span></button>`).join('')||'<p class="mu" style="padding:24px 8px">Nenhum técnico com esse filtro.</p>');
+  (grupos(L).map(([n,l])=>{const o=grupos(T).find(x=>x[0]===n)[1],f=o.filter(t=>fora(t.s)).length;return`<div class="gr"><h3>${e(n)}</h3><span class="sm" style="color:${f?'var(--C)':'var(--R)'}">${f?`${f} de ${o.length} não ${f===1?'saiu':'saíram'}`:'Ninguém pendente'}</span></div>`+l.map(lin).join('')}).join('')||'<p class="mu" style="padding:24px 8px">Nenhum técnico com esse filtro.</p>');
   $('leg').textContent='Nos quadros: C em casa, N não saiu (residência não cadastrada), P parado na rua, G na empresa, R rodando. A posição é do carro, não do técnico.'}
 function abrir(id,rasc){const t=linhas().find(x=>x.id===id);if(!t)return;sel=id;op=rasc?.op??t.tr?.status??'';$('nota').value=rasc?.nota??t.tr?.nota??'';$('d-m').textContent='';
-  $('d-n').textContent=t.n;$('d-s').textContent=[t.placa||'Sem placa','Lista '+t.g].join(' · ');
+  $('d-n').textContent=t.n;$('d-s').textContent=[t.placa||'Sem placa',nomeEq(t.g)].join(' · ');
   $('d-h').innerHTML=passos(id,'99').reverse().map(p=>`<li><b>${e(p.hora)}</b><span><span class="st"><i class="pt" style="background:${cor(p.s)}"></i>${e((ST[p.s]||ST.X)[0])}</span><span class="mu sm">${e(p.l)}${p.p?' · posição '+e(p.p):''}${p.o?'<br>'+e(p.o):''}</span></span></li>`).join('');
   opcoes();if(!$('det').open)$('det').showModal()}
 function opcoes(){$('ops').innerHTML=OPS.map(o=>`<button data-o="${o}" aria-pressed="${o===op}" class="${o===op?'on':''}">${o}</button>`).join('')}
@@ -105,11 +126,71 @@ function analises(){const el=$('analises');
   ${a.linhas.map(x=>{const[d,o,b,m,t]=x.split('|'),s=(v,c)=>{if(!v)return'';const[i,f]=v.split('-');return`<i style="left:${X(mi(i))}%;width:${X(mi(f))-X(mi(i))}%;background:${c}"></i>`};
   return`<div class="dl"><span class="sm">${e(d)}</span><button data-a="${k}" data-t="${e(`${d}: saiu ${o}, voltou ${b}`+(m?`. Em casa pela manhã ${m.replace('-',' às ')}`:'. Sem passagem em casa pela manhã')+(t?`. Meio do dia ${t.replace('-',' às ')}`:''))}" aria-label="Detalhes de ${e(d)}"><div class="tl"><u style="left:${X(mi(o))}%;width:${X(mi(b))-X(mi(o))}%"></u>${s(m,'var(--Q)')}${s(t,'var(--P)')}</div></button></div>`}).join('')}
   <p id="lin-${k}" class="sm" style="min-height:44px;margin-top:8px" aria-live="polite">Toque em um dia para ver os horários.</p><p class="obs mu">${e(a.obs)}</p></article>`).join('')||`<p class="mu">${erro||(chegou?'Nenhuma análise ainda. Peça ao Claude uma análise por período.':'Carregando…')}</p>`}
-function aba(){const an=location.hash==='#analises';$('rota').hidden=an;$('heroi').hidden=an;$('analises').hidden=!an;$('aba-analises').classList.toggle('on',an);$('aba-rota').classList.toggle('on',!an)}
+function aba(){const h=['#analises','#cadastro'].includes(location.hash)?location.hash.slice(1):'rota';$('heroi').hidden=h!=='rota';for(const x of['rota','cadastro','analises']){$(x).hidden=x!==h;$('aba-'+x).classList.toggle('on',x===h)}}
+const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+const RP=/(?<![A-Z0-9])([A-Z]{3})[- ]?(\d[A-Z0-9]\d{2})(?![A-Z0-9])/i,placaDe=v=>{const m=RP.exec(v.trim());return m&&m[0].length===v.trim().length?(m[1]+m[2]).toUpperCase():''};
+const bonito=n=>{n=n.replace(/\s+/g,' ').trim();return n===n.toUpperCase()?n.toLowerCase().replace(/(^|[\s-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/ (Da|De|Do|Das|Dos|E)(?= )/g,m=>m.toLowerCase()):n};
+const dorme=t=>new Promise(f=>setTimeout(f,t));
+async function grava(f){if(!db)throw 0;try{return await f()}catch(x){if(!['resource_exhausted','unavailable'].includes(x?.code))throw x;await dorme(2500);return f()}}
+const doc=(c,id)=>id?db.collection(c).doc(id):db.collection(c).doc();
+const poeTec=t=>grava(()=>doc('tecnicos',t.id).set({nome:t.n,placa:t.placa,equipe:t.g||''}));
+const FALHA='Não salvou. Tente de novo.';
+function opcEq(id,ini,v){const x=$(id),a=v??x.value;x.innerHTML=ini+eqs.map(q=>`<option value="${e(q.id)}">${e(q.nome)}</option>`).join('');x.value=a;if(x.selectedIndex<0)x.selectedIndex=0}
+function cadastro(){
+  for(const i of['c-eq','m-eq','x-eq','mv-eq'])opcEq(i,'<option value="">Sem equipe</option>');
+  for(const i of['lista','t-eq'])opcEq(i,'<option value="">Todas as equipes</option>'+(equipe.some(t=>!temEq(t.g))?'<option value="-">Sem equipe</option>':''));
+  if(!ren)$('eqs').innerHTML=eqs.map(q=>{const n=equipe.filter(t=>t.g===q.id).length;return`<li><span><b>${e(q.nome)}</b> <span class="mu sm">${n} ${n===1?'técnico':'técnicos'}</span></span><button data-r="${e(q.id)}">Renomear</button><button data-x="${e(q.id)}">Excluir</button></li>`}).join('')||'<li class="mu">Nenhuma equipe criada.</li>';
+  tecs();previa()}
+const visiveis=()=>{const q=norm($('t-b').value);return equipe.filter(t=>naEq(t,$('t-eq').value)&&(!q||norm(t.n+' '+t.placa).includes(q))).sort((a,b)=>a.n.localeCompare(b.n))};
+function tecs(){marc=new Set([...marc].filter(i=>equipe.some(t=>t.id===i)));const l=visiveis();$('t-h').textContent=`Técnicos (${equipe.length})`;
+  $('tecs').innerHTML=l.map(t=>`<li><label><input type="checkbox" data-c="${e(t.id)}" ${marc.has(t.id)?'checked':''} aria-label="Selecionar ${e(t.n)}"></label><span><b>${e(t.n)}</b><br><span class="mu sm">${e(t.placa||'Sem placa')} · ${e(nomeEq(t.g))}</span></span><button data-e="${e(t.id)}">Editar</button></li>`).join('')||'<li class="mu">Nenhum técnico encontrado.</li>';marcados()}
+function marcados(){$('mv').hidden=!marc.size;$('mv-n').textContent=marc.size+(marc.size===1?' selecionado':' selecionados');$('mv-x').textContent='Excluir';const l=visiveis();$('t-tod').textContent=l.length&&l.every(t=>marc.has(t.id))?'Limpar seleção':'Selecionar todos'}
+function valida(n,p,eu){if(norm(n).length<3)return'Informe o nome.';if(p.trim()&&!placaDe(p))return'Placa inválida. Use o formato ABC1D23 ou ABC1234.';
+  const o=equipe.find(t=>t.id!==eu&&norm(t.n)===norm(n));if(o)return'Já existe um técnico com esse nome.';const q=p.trim()&&equipe.find(t=>t.id!==eu&&t.placa===placaDe(p));return q?`Essa placa já está com ${q.n}.`:''}
+function ler(){const vistos=new Set(),pl=new Set(),g0=$('m-eq').value;return $('m-tx').value.split('\n').map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/,'').trim()).filter(Boolean).map(x=>{
+  const m=RP.exec(x),cs=v=>v.split(/[\t;,|]/).map(y=>y.trim()).filter(Boolean);let n,eq='',p='';
+  if(m){p=(m[1]+m[2]).toUpperCase();const a=cs(x.slice(0,m.index)),b=cs(x.slice(m.index+m[0].length));[n,eq]=a.length?[a[0],a[1]||b[0]]:[b[0],b[1]]}else[n,eq]=cs(x);
+  eq=eq||'';const o={n:bonito(n||''),placa:p,eq,g:g0,tipo:'Novo'};if(eq)o.g=eqs.find(q=>norm(q.nome)===norm(eq))?.id??null;
+  if(norm(o.n).length<3)return{...o,n:x,erro:'Sem nome'};if(/\d/.test(n)||(!p&&/^[a-z]{2,4}[- ]?\d[a-z0-9]*$/i.test(eq)))return{...o,erro:'Placa inválida'};
+  const k=norm(o.n);if(vistos.has(k))return{...o,erro:'Nome repetido na lista'};vistos.add(k);
+  if(p&&pl.has(p))return{...o,erro:'Placa repetida na lista'};if(p)pl.add(p);
+  const ja=equipe.find(t=>norm(t.n)===k),dono=p&&equipe.find(t=>t.placa===p&&t!==ja);if(dono)return{...o,erro:'Placa já está com '+dono.n};
+  if(ja){o.id=ja.id;o.n=ja.n;o.placa=p||ja.placa;if(!eq&&!g0)o.g=ja.g;o.tipo=o.placa===ja.placa&&o.g===ja.g?'Sem mudança':'Atualiza'}return o})}
+function previa(){const l=ler(),ok=l.filter(x=>!x.erro&&x.tipo!=='Sem mudança'),er=l.filter(x=>x.erro).length;
+  $('pv').innerHTML=l.map(x=>`<li><b class="${x.erro?'per':''}">${x.erro?'Corrigir':x.tipo}</b><span>${e(x.n)}<br><span class="${x.erro?'per':'mu'}">${e(x.erro||[x.placa||'Sem placa',x.g===null?x.eq+' (nova equipe)':nomeEq(x.g)].join(' · '))}</span></span></li>`).join('');
+  $('m-ok').disabled=!ok.length;$('m-ok').textContent=ok.length?`Salvar ${ok.length} ${ok.length===1?'técnico':'técnicos'}`:'Cadastrar lista';return{ok,er}}
+async function massa(v){v.preventDefault();const{ok}=previa();if(!ok.length)return;$('m-ok').disabled=true;$('m-tx').readOnly=true;const novas={},eqc=eqs.slice();let i=0;
+  try{for(const x of ok){if(x.g===null){const k=norm(x.eq);if(!novas[k]){const d=doc('equipes');await grava(()=>d.set({nome:x.eq}));novas[k]=d.id}x.g=novas[k]}
+    $('m-m').textContent=`Salvando ${i+1} de ${ok.length}…`;await poeTec(x);i++}
+    const er=$('m-tx').value.split('\n').filter(z=>z.trim());$('m-m').textContent='';await dorme(150);
+    const rest=ler(),ln=er.filter((_,k)=>rest[k]?.erro);$('m-tx').value=ln.join('\n');$('m-m').textContent=`${i} ${i===1?'técnico salvo':'técnicos salvos'}.`+(ln.length?` ${ln.length} com erro ${ln.length===1?'ficou':'ficaram'} na lista para corrigir.`:'')}
+  catch(x){$('m-m').textContent=`${i} de ${ok.length} salvos. O restante não salvou: toque em salvar de novo.`}
+  $('m-tx').readOnly=false;previa()}
+function confirma(b,tx,f){if(b.dataset.ok){delete b.dataset.ok;f()}else{const a=b.textContent;b.dataset.ok=1;b.textContent=tx;setTimeout(()=>{if(b.dataset.ok){delete b.dataset.ok;b.textContent=a}},4000)}}
+function editar(id){const t=equipe.find(x=>x.id===id);if(!t)return;edi=id;$('x-nome').value=t.n;$('x-placa').value=t.placa;$('x-eq').value=temEq(t.g)?t.g:'';$('x-m').textContent='';$('edt').showModal()}
+$('f-eq').onsubmit=async v=>{v.preventDefault();const n=$('e-nome').value.trim(),m=$('e-m');if(!n)return m.textContent='Informe o nome da equipe.';if(eqs.some(q=>norm(q.nome)===norm(n)))return m.textContent='Já existe uma equipe com esse nome.';
+  try{await grava(()=>doc('equipes').set({nome:n}));$('e-nome').value='';m.textContent='Equipe criada.'}catch(x){m.textContent=FALHA}};
+$('eqs').onclick=async v=>{const b=v.target.closest('button');if(!b)return;const m=$('e-m'),{r,x,s}=b.dataset;
+  if(r){ren=r;const li=b.closest('li');li.innerHTML=`<input id="ren" maxlength="60" aria-label="Novo nome"><button data-s="1">Salvar</button>`;$('ren').value=nomeEq(r);$('ren').focus()}
+  if(s){const n=$('ren').value.trim(),id=ren;if(!n)return;if(eqs.some(q=>q.id!==id&&norm(q.nome)===norm(n)))return m.textContent='Já existe uma equipe com esse nome.';try{await grava(()=>doc('equipes',id).set({nome:n}));m.textContent='Equipe renomeada.'}catch(y){m.textContent=FALHA}ren='';cadastro()}
+  if(x)confirma(b,'Confirmar',async()=>{try{for(const t of equipe.filter(t=>t.g===x))await poeTec({...t,g:''});await grava(()=>doc('equipes',x).delete());m.textContent='Equipe excluída. Os técnicos dela ficaram sem equipe.'}catch(y){m.textContent=FALHA}})};
+$('eqs').onkeydown=v=>{if(v.key==='Enter'&&v.target.id==='ren'){v.preventDefault();v.target.nextElementSibling.click()}};
+$('f-tec').onsubmit=async v=>{v.preventDefault();const n=$('c-nome').value,p=$('c-placa').value,m=$('c-m'),er=valida(n,p);if(er)return m.textContent=er;
+  try{await poeTec({n:bonito(n),placa:placaDe(p),g:$('c-eq').value});$('c-nome').value=$('c-placa').value='';$('c-nome').focus();m.textContent='Técnico cadastrado.'}catch(x){m.textContent=FALHA}};
+$('f-mas').onsubmit=massa;$('m-tx').oninput=$('m-eq').onchange=()=>{$('m-m').textContent='';previa()};
+$('t-b').oninput=$('t-eq').onchange=tecs;
+$('t-tod').onclick=()=>{const l=visiveis(),tds=l.every(t=>marc.has(t.id));l.forEach(t=>tds?marc.delete(t.id):marc.add(t.id));tecs()};
+$('tecs').onchange=v=>{const i=v.target.dataset.c;if(i){v.target.checked?marc.add(i):marc.delete(i);marcados()}};
+$('tecs').onclick=v=>{const b=v.target.closest('[data-e]');if(b)editar(b.dataset.e)};
+async function lote(f,fim){const l=equipe.filter(t=>marc.has(t.id)),m=$('t-m');let i=0;try{for(const t of l){m.textContent=`Salvando ${i+1} de ${l.length}…`;await f(t);marc.delete(t.id);i++}m.textContent=fim(i)}catch(x){m.textContent=`${i} de ${l.length} salvos. Os demais continuam selecionados.`}tecs()}
+$('mv-ok').onclick=()=>{const g=$('mv-eq').value;lote(t=>poeTec({...t,g}),n=>`${n} ${n===1?'técnico movido':'técnicos movidos'} para ${nomeEq(g)}.`)};
+$('mv-x').onclick=v=>confirma(v.target,'Confirmar exclusão',()=>lote(t=>grava(()=>doc('tecnicos',t.id).delete()),n=>`${n} ${n===1?'técnico excluído':'técnicos excluídos'}.`));
+$('f-ed').onsubmit=async v=>{v.preventDefault();const er=valida($('x-nome').value,$('x-placa').value,edi);if(er)return $('x-m').textContent=er;try{await poeTec({id:edi,n:bonito($('x-nome').value),placa:placaDe($('x-placa').value),g:$('x-eq').value});$('edt').close()}catch(x){$('x-m').textContent=FALHA}};
+$('x-f').onclick=()=>$('edt').close();$('x-del').onclick=v=>confirma(v.target,'Confirmar exclusão',async()=>{try{await grava(()=>doc('tecnicos',edi).delete());$('edt').close()}catch(x){$('x-m').textContent=FALHA}});
 const ir=h=>{location.hash=h;aba()};
-$('aba-rota').onclick=()=>ir('rota');$('aba-analises').onclick=()=>ir('analises');addEventListener('hashchange',aba);
+$('aba-rota').onclick=()=>ir('rota');$('aba-cadastro').onclick=()=>ir('cadastro');$('aba-analises').onclick=()=>ir('analises');addEventListener('hashchange',aba);
 $('dia').onchange=v=>{dia=v.target.value;hora='';rota()};$('hora').onchange=v=>{hora=v.target.value===doDia().at(-1)?.hora?'':v.target.value;rota()};
-$('busca').oninput=$('lista').onchange=tabela;
+$('busca').oninput=tabela;$('lista').onchange=rota;
 $('filtros').onclick=v=>{const b=v.target.closest('button');if(b){filtro=b.dataset.k===filtro?'':b.dataset.k;rota()}};
 $('tab').onclick=v=>{const b=v.target.closest('[data-id]');if(b)abrir(b.dataset.id)};
 $('ops').onclick=v=>{const b=v.target.closest('[data-o]');if(b){op=op===b.dataset.o?'':b.dataset.o;opcoes()}};
@@ -119,19 +200,22 @@ $('copiar').onclick=async()=>{const r=atual();if(!r)return;const l=linhas().filt
   const tx=msg(r,l);
   try{await navigator.clipboard.writeText(tx);b.textContent='Lista copiada'}catch(x){b.textContent='Não foi possível copiar'}setTimeout(()=>b.textContent='Copiar quem não saiu',2000)};
 function msg(r,l){const[x,y,z]=r.dia.split('-'),sem=new Date(+x,y-1,+z).toLocaleDateString('pt-BR',{weekday:'long'});
-  return`*ROTA DA EQUIPE*\n${sem[0].toUpperCase()+sem.slice(1)}, ${z}/${y} às ${r.hora}\n\n`+(l.length?`*Ainda não saíram: ${l.length}*\n\n`+l.map((t,i)=>`*${i+1}. ${t.n}*\n${t.s==='C'?'Em casa, ':'Carro parado em '}${t.l}\nPlaca: ${t.placa||'não informada'}`+(t.tr?.status?`\nTratativa: ${t.tr.status}`:'')).join('\n\n'):'Todos os técnicos já saíram.')}
+  const g=grupos(l),v=$('lista').value;let i=0;
+  const it=t=>`*${++i}. ${t.n}*\n${t.s==='C'?'Em casa, ':'Carro parado em '}${t.l}\nPlaca: ${t.placa||'não informada'}`+(t.tr?.status?`\nTratativa: ${t.tr.status}`:'');
+  return`*ROTA DA EQUIPE*${v?'\n'+(v==='-'?'Sem equipe':nomeEq(v)):''}\n${sem[0].toUpperCase()+sem.slice(1)}, ${z}/${y} às ${r.hora}\n\n`+(l.length?`*Ainda não saíram: ${l.length}*\n\n`+g.map(([n,k])=>(!v&&(g.length>1||n!=='Sem equipe')?`*${n.toUpperCase()}* (${k.length})\n\n`:'')+k.map(it).join('\n\n')).join('\n\n'):'Todos os técnicos já saíram.')}
 const parte=d=>{const m={};for(const x of d.linhas||[]){const[id,s,l,p,o]=x.split('|');m[id]={s,l,p,o}}return{...d,m}};
 async function ligar(rasc){aba();rota();analises();
   const fim=setTimeout(()=>{if(!chegou){erro='Não consegui carregar os dados. Reabra o painel.';rota();analises()}},12000);
   const falha=()=>{if(!chegou){erro='Não consegui carregar os dados. Reabra o painel.';rota();analises()}};
   db=await window.claude?.use?.('db')??null;if(!db)return;let rest=rasc;
   const pinta=()=>{rota();if(rest?.sel&&equipe.length&&rod.length){dia=rest.dia||dia;abrir(rest.sel,rest);rest=null}};
-  db.doc('config/equipe').onSnapshot(s=>{equipe=s.exists?s.data().lista.map(x=>{const[id,n,placa,g]=x.split('|');return{id,n,placa,g}}):[];pinta()},falha);
+  db.collection('equipes').onSnapshot(s=>{eqs=s.docs.map(d=>({id:d.id,nome:String(d.data().nome||'')})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));cadastro();pinta()},falha);
+  db.collection('tecnicos').onSnapshot(s=>{equipe=s.docs.map(d=>{const x=d.data();return{id:d.id,n:String(x.nome||''),placa:String(x.placa||''),g:String(x.equipe||'')}});cadastro();pinta()},falha);
   db.collection('rodadas').orderBy('ts','desc').limit(80).onSnapshot(s=>{chegou=true;erro='';clearTimeout(fim);rod=s.docs.map(d=>parte(d.data()));pinta();if(!ana.length)analises()},falha);
   db.collection('tratativas').onSnapshot(s=>{trat={};s.docs.forEach(d=>trat[d.id]=d.data());tabela()},()=>{});
   db.collection('analises').onSnapshot(s=>{ana=s.docs.map(d=>d.data());analises()},()=>{})}
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({sel,op,nota:$('nota').value,dia,hora,filtro}));
-const ini=d=>{d=d||{};dia=d.dia||'';hora=d.hora||'';filtro=d.filtro||'';ligar(d.sel?d:null)};
+const hot=window.claude?.hot;const RAS=['c-nome','c-placa','m-tx','e-nome'];hot?.snapshot?.(()=>({ras:RAS.map(i=>$(i).value),sel,op,nota:$('nota').value,dia,hora,filtro}));
+const ini=d=>{d=d||{};dia=d.dia||'';hora=d.hora||'';filtro=d.filtro||'';d.ras?.forEach((v,i)=>$(RAS[i]).value=v);ligar(d.sel?d:null)};
 hot?.ready?hot.ready(ini):ini(hot?.data);
 }
 </script></body></html>

@@ -6,6 +6,12 @@ Painel para conferir quem já saiu de casa e a situação de cada técnico ao lo
 
 - `index.html`: o painel completo (tela, estilo e código).
 
+## Telas
+
+- **Rota do dia**: situação de cada técnico, dividida por equipe, com cópia para WhatsApp e tratativa.
+- **Cadastro**: equipes, técnicos por nome e placa, cadastro em massa e mudança de equipe em lote.
+- **Análises**: análises de rastreamento por período.
+
 ## Onde os dados ficam
 
 Este repositório guarda **só o código**. Nomes, placas e posições não devem ser colocados aqui.
@@ -14,7 +20,8 @@ O painel lê e grava num banco de dados do Claude (`claude.use("db")`), que só 
 
 | Coleção | Conteúdo |
 |---|---|
-| `config/equipe` | Lista de técnicos: `id\|nome\|placa\|lista` |
+| `equipes` | Um documento por equipe: `nome` |
+| `tecnicos` | Um documento por técnico: `nome`, `placa`, `equipe` |
 | `rodadas` | Uma conferência por documento: `id\|situação\|local\|hora da posição\|observação` |
 | `tratativas` | Cobrado, Justificado, Folga ou Resolvido, com anotação |
 | `analises` | Análises por período |
