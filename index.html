@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Rota da equipe</title>
+<meta name="claude:search" content="Painel de acompanhamento de rota de técnicos de campo. Mostra quem ainda não saiu de casa, quem está rodando e quem está parado em cada conferência do dia, com busca, filtros, detalhe por técnico e registro de tratativa. Também guarda análises de rastreamento por período. Visual escuro em azul, no estilo de sala de controle de frota.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#05080f;--pn:#0b1220;--ln:#1b3354;--az:#142b48;--ink:#eaf3ff;--mu:#9db3cf;--ac:#00c8ff;--C:#ff6b6b;--R:#35d399;--P:#6ea8ff;--G:#00c8ff;--X:#7d8ba0;--Q:#ffc24b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:24px;line-height:1.2}h3{font-size:17px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit;background:var(--pn);border:1px solid var(--ln);border-radius:10px;min-height:44px;padding:8px 14px}
+button,select{cursor:pointer}:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.w{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}.mu{color:var(--mu)}.sm{font-size:14px}[hidden]{display:none!important}
+.on{background:var(--az);border-color:var(--ac)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:linear-gradient(var(--az),#0b1a30)}header .w{padding-block:18px 26px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.top h1{font-size:19px;font-weight:600}.top nav{display:flex;gap:8px}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;align-items:end;margin-top:22px}
+#num{font-size:clamp(72px,13vw,132px);line-height:.85;font-weight:700}
+#frase{font-size:clamp(22px,3.4vw,34px);line-height:1.15;font-weight:600}
+#barra{display:flex;gap:3px;height:22px;margin-top:22px;border-radius:6px;overflow:hidden}#barra i{display:block;transition:flex .5s}
+#filtros{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#filtros button{display:flex;gap:8px;align-items:center;background:#0b1220b0}
+.pt{width:11px;height:11px;border-radius:50%;flex:none}
+@media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header><div class="w">
+<div class="top"><h1>Rota da equipe</h1><nav><button id="aba-rota">Rota do dia</button><button id="aba-analises">Análises</button></nav></div>
+<div id="heroi"><div class="hero"><div id="num">–</div><div><p id="frase">Carregando as conferências…</p><p id="quando" class="mu"></p></div></div>
+<div id="barra"></div><div id="filtros"></div></div>
+</div></header>
+<style>
+main.w{padding-block:24px 60px}.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.ctl input{flex:1 1 200px}
+.lin{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.9fr) minmax(120px,1.2fr) 118px;gap:4px 16px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:11px 8px}
+.lin:hover{background:var(--pn)}.lin b{font-weight:600;display:block}.cab{font-size:14px;color:var(--mu);cursor:default;padding-block:6px;min-height:0}.cab:hover{background:none}
+.st{display:flex;gap:9px;align-items:center;font-weight:600}.tr{display:flex;gap:4px}.tr i{flex:1;height:26px;border-radius:5px;font:600 13px/26px Sora,sans-serif;text-align:center;color:#05080f;max-width:70px}
+.cab .tr span{flex:1;text-align:center;max-width:70px}.tag{font-size:13px;border:1px solid var(--ln);border-radius:20px;padding:3px 10px;text-align:center;color:var(--mu)}.tag.ok{border-color:var(--R);color:var(--R)}
+@media(max-width:760px){.lin{grid-template-columns:minmax(0,1fr) auto}.lin>:nth-child(2){grid-column:1/-1;grid-row:2}.lin>:nth-child(3){grid-column:1/-1;grid-row:3}.cab>:nth-child(1),.cab>:nth-child(2),.cab>:nth-child(4){display:none}}
+#leg{margin-top:14px}
+dialog{color:var(--ink);background:var(--pn);border:1px solid var(--ac);border-radius:16px;width:min(560px,calc(100vw - 24px));max-height:88vh;overflow:auto;padding:22px}dialog::backdrop{background:#02040acc}
+dialog ol{list-style:none;margin:16px 0;padding:0}dialog li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--ln)}
+#ops{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}textarea{width:100%;min-height:84px;display:block}.pe{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}.pri{background:#008cff;color:#02101f;border-color:#008cff;font-weight:600}
+</style>
+<main class="w">
+<section id="rota">
+<div class="ctl"><select id="dia" aria-label="Dia"></select><select id="hora" aria-label="Conferência"></select><input id="busca" type="search" placeholder="Buscar técnico, placa ou local" aria-label="Buscar"><select id="lista" aria-label="Lista"><option value="">Todas as listas</option><option value="1">Lista 1</option><option value="2">Lista 2</option></select><button id="copiar">Copiar quem não saiu</button></div>
+<div id="tab"></div><p id="leg" class="mu sm"></p>
+</section>
+<style>
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin:20px 0 26px}.kp b{display:block;font-size:34px;line-height:1.1;color:var(--ac)}
+.dl{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:center;padding:5px 0}.tl{position:relative;height:24px;background:var(--az);border-radius:5px}.tl i{position:absolute;top:0;bottom:0;border-radius:3px;min-width:4px}.tl u{position:absolute;top:0;bottom:0;background:#28507f}
+.eixo{position:relative;height:22px}.eixo span{position:absolute;transform:translateX(-50%);font-size:13px;color:var(--mu)}.an{padding-bottom:34px}.obs{max-width:68ch;margin-top:14px}
+#lin-det{min-height:26px;margin-top:8px}.dl button{all:unset;cursor:pointer;display:block;width:100%}.dl button:focus-visible{outline:2px solid var(--ac)}
+</style>
+<section id="analises" hidden></section>
+</main>
+<dialog id="det"><h2 id="d-n"></h2><p id="d-s" class="mu"></p><ol id="d-h"></ol>
+<h3>Tratativa do dia</h3><div id="ops"></div><textarea id="nota" placeholder="Anotação (opcional)" aria-label="Anotação"></textarea>
+<p id="d-m" class="sm mu" role="status"></p><div class="pe"><button id="fechar">Fechar</button><button id="salvar" class="pri">Salvar</button></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ST={C:['Em casa','C','C'],N:['Não saiu','C','N'],R:['Rodando','R','R'],P:['Parado na rua','P','P'],G:['Na empresa','G','G'],Q:['A confirmar','Q','?'],X:['Sem carro na ZUQ','X','–']};
+const ORD='CNQXPGR',cor=s=>`var(--${(ST[s]||ST.X)[1]})`,fora=s=>s==='C'||s==='N';
+const OPS=['Cobrado','Justificado','Folga','Resolvido'];
+let db=null,equipe=[],rod=[],trat={},ana=[],dia='',hora='',filtro='',sel=null,op='',chegou=false,erro='';
+const fdia=d=>{const[a,m,x]=d.split('-');return new Date(+a,m-1,+x).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})};
+const dias=()=>[...new Set(rod.map(r=>r.dia))].sort().reverse();
+const doDia=()=>rod.filter(r=>r.dia===dia).sort((a,b)=>a.hora<b.hora?-1:1);
+const atual=()=>{const l=doDia();return l.find(r=>r.hora===hora)||l.at(-1)};
+const passos=(id,ate)=>doDia().filter(r=>r.hora<=ate).map(r=>({hora:r.hora,...(r.m[id]||{s:'X',l:'Sem dado',p:''})}));
+function linhas(){const r=atual();if(!r)return[];return equipe.filter(t=>r.m[t.id]).map(t=>({...t,...r.m[t.id],tr:trat[dia+'_'+t.id]}))}
+function rota(){
+  const ds=dias();if(!ds.includes(dia))dia=ds[0]||'';const r=atual(),L=linhas();
+  if(!r){$('num').textContent='–';$('frase').textContent=erro||(chegou?'Nenhuma conferência ainda':'Carregando as conferências…');$('quando').textContent=chegou&&!erro?'Peça ao Claude: “atualiza a rota da equipe”.':'';$('barra').innerHTML=$('filtros').innerHTML=$('tab').innerHTML='';return}
+  const n=L.filter(t=>fora(t.s)).length;$('num').textContent=n;$('num').style.color=n?'var(--C)':'var(--R)';
+  $('frase').textContent=(n===1?'técnico ainda não saiu':'técnicos ainda não saíram')+`, de ${L.length} acompanhados`;
+  $('quando').textContent=`Conferência das ${r.hora}, ${fdia(r.dia)}`+(r.aviso?'. '+r.aviso:'');
+  const ks=[...ORD].filter(k=>L.some(t=>t.s===k)),c=k=>L.filter(t=>t.s===k).length;
+  $('barra').innerHTML=ks.map(k=>`<i style="flex:${c(k)};background:${cor(k)}" title="${ST[k][0]}: ${c(k)}"></i>`).join('');
+  $('filtros').innerHTML=ks.map(k=>`<button data-k="${k}" aria-pressed="${filtro===k}" class="${filtro===k?'on':''}"><i class="pt" style="background:${cor(k)}"></i>${ST[k][0]} <b>${c(k)}</b></button>`).join('')+(filtro?'<button data-k="">Limpar filtro</button>':'');
+  $('dia').innerHTML=ds.map(d=>`<option value="${e(d)}" ${d===dia?'selected':''}>${e(fdia(d))}</option>`).join('');
+  $('hora').innerHTML=doDia().reverse().map((x,i)=>`<option value="${e(x.hora)}" ${x===r?'selected':''}>${e(x.hora)}${i?'':' (última)'}</option>`).join('');
+  tabela()}
+function tabela(){const r=atual();if(!r)return;const q=$('busca').value.trim().toLowerCase(),g=$('lista').value,hs=passos('',r.hora).slice(-8);
+  const L=linhas().filter(t=>(!filtro||t.s===filtro)&&(!g||t.g===g)&&(!q||(t.n+' '+t.id+' '+t.l).toLowerCase().includes(q))).sort((a,b)=>ORD.indexOf(a.s)-ORD.indexOf(b.s)||a.n.localeCompare(b.n));
+  $('tab').innerHTML=`<div class="lin cab"><span>Técnico</span><span>Situação</span><span class="tr">${hs.map(h=>`<span>${e(h.hora)}</span>`).join('')}</span><span>Tratativa</span></div>`+
+  (L.map(t=>`<button class="lin" data-id="${e(t.id)}"><span><b>${e(t.n)}</b><span class="mu sm">${e(t.placa||'Sem placa')}</span></span><span><span class="st"><i class="pt" style="background:${cor(t.s)}"></i>${e((ST[t.s]||ST.X)[0])}</span><span class="mu sm">${e(t.l)}${t.p?' · posição '+e(t.p):''}</span></span><span class="tr">${passos(t.id,r.hora).slice(-8).map(p=>`<i style="background:${cor(p.s)}" title="${e(p.hora)}: ${e((ST[p.s]||ST.X)[0])}">${(ST[p.s]||ST.X)[2]}</i>`).join('')}</span><span class="tag ${t.tr?.status?'ok':''}">${e(t.tr?.status||'Abrir')}</span></button>`).join('')||'<p class="mu" style="padding:24px 8px">Nenhum técnico com esse filtro.</p>');
+  $('leg').textContent='Nos quadros: C em casa, N não saiu (residência não cadastrada), P parado na rua, G na empresa, R rodando. A posição é do carro, não do técnico.'}
+function abrir(id,rasc){const t=linhas().find(x=>x.id===id);if(!t)return;sel=id;op=rasc?.op??t.tr?.status??'';$('nota').value=rasc?.nota??t.tr?.nota??'';$('d-m').textContent='';
+  $('d-n').textContent=t.n;$('d-s').textContent=[t.placa||'Sem placa','Lista '+t.g].join(' · ');
+  $('d-h').innerHTML=passos(id,'99').reverse().map(p=>`<li><b>${e(p.hora)}</b><span><span class="st"><i class="pt" style="background:${cor(p.s)}"></i>${e((ST[p.s]||ST.X)[0])}</span><span class="mu sm">${e(p.l)}${p.p?' · posição '+e(p.p):''}${p.o?'<br>'+e(p.o):''}</span></span></li>`).join('');
+  opcoes();if(!$('det').open)$('det').showModal()}
+function opcoes(){$('ops').innerHTML=OPS.map(o=>`<button data-o="${o}" aria-pressed="${o===op}" class="${o===op?'on':''}">${o}</button>`).join('')}
+async function salvar(){if(!db)return $('d-m').textContent='Não foi possível salvar agora. Reabra o painel.';$('salvar').disabled=true;
+  try{await db.doc('tratativas/'+dia+'_'+sel).set({dia,id:sel,status:op,nota:$('nota').value.trim(),em:new Date().toISOString()});$('det').close()}
+  catch(x){$('d-m').textContent='Não salvou. Tente de novo.'}$('salvar').disabled=false}
+const mi=s=>+s.slice(0,2)*60+ +s.slice(3,5),A=450,B=1125,X=m=>(m-A)/(B-A)*100;
+function analises(){const el=$('analises');
+  el.innerHTML=ana.map((a,k)=>`<article class="an"><h2>${e(a.titulo)}</h2><p class="mu">${e(a.periodo)}</p><div class="kp">${a.kpis.map(x=>{const[v,t]=x.split('|');return`<div><b>${e(v)}</b>${e(t)}</div>`}).join('')}</div>
+  <p class="sm" style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:8px"><span class="st"><i class="pt" style="background:var(--Q)"></i>Em casa pela manhã</span><span class="st"><i class="pt" style="background:var(--P)"></i>Em casa no meio do dia</span></p>
+  <div class="dl"><span></span><div class="eixo">${[8,10,12,14,16,18].map(h=>`<span style="left:${X(h*60)}%">${h}h</span>`).join('')}</div></div>
+  ${a.linhas.map(x=>{const[d,o,b,m,t]=x.split('|'),s=(v,c)=>{if(!v)return'';const[i,f]=v.split('-');return`<i style="left:${X(mi(i))}%;width:${X(mi(f))-X(mi(i))}%;background:${c}"></i>`};
+  return`<div class="dl"><span class="sm">${e(d)}</span><button data-a="${k}" data-t="${e(`${d}: saiu ${o}, voltou ${b}`+(m?`. Em casa pela manhã ${m.replace('-',' às ')}`:'. Sem passagem em casa pela manhã')+(t?`. Meio do dia ${t.replace('-',' às ')}`:''))}" aria-label="Detalhes de ${e(d)}"><div class="tl"><u style="left:${X(mi(o))}%;width:${X(mi(b))-X(mi(o))}%"></u>${s(m,'var(--Q)')}${s(t,'var(--P)')}</div></button></div>`}).join('')}
+  <p id="lin-${k}" class="sm" style="min-height:44px;margin-top:8px" aria-live="polite">Toque em um dia para ver os horários.</p><p class="obs mu">${e(a.obs)}</p></article>`).join('')||`<p class="mu">${erro||(chegou?'Nenhuma análise ainda. Peça ao Claude uma análise por período.':'Carregando…')}</p>`}
+function aba(){const an=location.hash==='#analises';$('rota').hidden=an;$('heroi').hidden=an;$('analises').hidden=!an;$('aba-analises').classList.toggle('on',an);$('aba-rota').classList.toggle('on',!an)}
+const ir=h=>{location.hash=h;aba()};
+$('aba-rota').onclick=()=>ir('rota');$('aba-analises').onclick=()=>ir('analises');addEventListener('hashchange',aba);
+$('dia').onchange=v=>{dia=v.target.value;hora='';rota()};$('hora').onchange=v=>{hora=v.target.value===doDia().at(-1)?.hora?'':v.target.value;rota()};
+$('busca').oninput=$('lista').onchange=tabela;
+$('filtros').onclick=v=>{const b=v.target.closest('button');if(b){filtro=b.dataset.k===filtro?'':b.dataset.k;rota()}};
+$('tab').onclick=v=>{const b=v.target.closest('[data-id]');if(b)abrir(b.dataset.id)};
+$('ops').onclick=v=>{const b=v.target.closest('[data-o]');if(b){op=op===b.dataset.o?'':b.dataset.o;opcoes()}};
+$('fechar').onclick=()=>$('det').close();$('det').onclose=()=>sel=null;$('salvar').onclick=salvar;
+$('analises').onclick=v=>{const b=v.target.closest('[data-a]');if(b)$('lin-'+b.dataset.a).textContent=b.dataset.t};
+$('copiar').onclick=async()=>{const r=atual();if(!r)return;const l=linhas().filter(t=>fora(t.s)).sort((a,b)=>a.n.localeCompare(b.n)),b=$('copiar');
+  const tx=msg(r,l);
+  try{await navigator.clipboard.writeText(tx);b.textContent='Lista copiada'}catch(x){b.textContent='Não foi possível copiar'}setTimeout(()=>b.textContent='Copiar quem não saiu',2000)};
+function msg(r,l){const[x,y,z]=r.dia.split('-'),sem=new Date(+x,y-1,+z).toLocaleDateString('pt-BR',{weekday:'long'});
+  return`*ROTA DA EQUIPE*\n${sem[0].toUpperCase()+sem.slice(1)}, ${z}/${y} às ${r.hora}\n\n`+(l.length?`*Ainda não saíram: ${l.length}*\n\n`+l.map((t,i)=>`*${i+1}. ${t.n}*\n${t.s==='C'?'Em casa, ':'Carro parado em '}${t.l}\nPlaca: ${t.placa||'não informada'}`+(t.tr?.status?`\nTratativa: ${t.tr.status}`:'')).join('\n\n'):'Todos os técnicos já saíram.')}
+const parte=d=>{const m={};for(const x of d.linhas||[]){const[id,s,l,p,o]=x.split('|');m[id]={s,l,p,o}}return{...d,m}};
+async function ligar(rasc){aba();rota();analises();
+  const fim=setTimeout(()=>{if(!chegou){erro='Não consegui carregar os dados. Reabra o painel.';rota();analises()}},12000);
+  const falha=()=>{if(!chegou){erro='Não consegui carregar os dados. Reabra o painel.';rota();analises()}};
+  db=await window.claude?.use?.('db')??null;if(!db)return;let rest=rasc;
+  const pinta=()=>{rota();if(rest?.sel&&equipe.length&&rod.length){dia=rest.dia||dia;abrir(rest.sel,rest);rest=null}};
+  db.doc('config/equipe').onSnapshot(s=>{equipe=s.exists?s.data().lista.map(x=>{const[id,n,placa,g]=x.split('|');return{id,n,placa,g}}):[];pinta()},falha);
+  db.collection('rodadas').orderBy('ts','desc').limit(80).onSnapshot(s=>{chegou=true;erro='';clearTimeout(fim);rod=s.docs.map(d=>parte(d.data()));pinta();if(!ana.length)analises()},falha);
+  db.collection('tratativas').onSnapshot(s=>{trat={};s.docs.forEach(d=>trat[d.id]=d.data());tabela()},()=>{});
+  db.collection('analises').onSnapshot(s=>{ana=s.docs.map(d=>d.data());analises()},()=>{})}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({sel,op,nota:$('nota').value,dia,hora,filtro}));
+const ini=d=>{d=d||{};dia=d.dia||'';hora=d.hora||'';filtro=d.filtro||'';ligar(d.sel?d:null)};
+hot?.ready?hot.ready(ini):ini(hot?.data);
+}
+</script></body></html>
