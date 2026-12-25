@@ -2,21 +2,54 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Troque pelo e-mail Google do responsavel ao publicar no console.
+    function verificado() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
     function dono() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email == 'EMAIL_DO_RESPONSAVEL';
+      return verificado() && request.auth.token.email == 'EMAIL_DO_RESPONSAVEL';
     }
-    function gestor() {
-      return dono() || (request.auth != null
-        && request.auth.token.email_verified == true
-        && exists(/databases/$(database)/documents/acessos/$(request.auth.token.email)));
+    function ficha() {
+      return /databases/$(database)/documents/acessos/$(request.auth.token.email);
     }
-    match /acessos/{email} { allow read, write: if dono(); }
-    match /equipes/{id} { allow read, write: if gestor(); }
-    match /tecnicos/{id} { allow read, write: if gestor(); }
-    match /rodadas/{id} { allow read, write: if gestor(); }
-    match /tratativas/{id} { allow read, write: if gestor(); }
-    match /analises/{id} { allow read, write: if gestor(); }
+    function autorizado() {
+      return dono() || (verificado() && exists(ficha()));
+    }
+    // Sem o campo "equipes" a pessoa ve tudo; com ele, so as equipes listadas.
+    function total() {
+      return dono() || (verificado() && exists(ficha()) && !('equipes' in get(ficha()).data));
+    }
+    function daEquipe(g) {
+      return total() || (verificado() && exists(ficha()) && g in get(ficha()).data.equipes);
+    }
+    function equipeDoTecnico(id) {
+      return get(/databases/$(database)/documents/tecnicos/$(id)).data.equipe;
+    }
+
+    match /acessos/{email} {
+      allow get: if verificado() && request.auth.token.email == email;
+      allow read, write: if dono();
+    }
+    match /equipes/{id} { allow read: if autorizado(); allow write: if total(); }
+    match /config/{id} { allow read: if autorizado(); allow write: if total(); }
+    match /tecnicos/{id} { allow read: if daEquipe(resource.data.equipe); allow write: if total(); }
+    match /rodadas/{id} { allow read: if daEquipe(resource.data.equipe); allow write: if total(); }
+    match /analises/{id} { allow read: if daEquipe(resource.data.equipe); allow write: if total(); }
+    match /escalas/{id} { allow read: if daEquipe(resource.data.equipe); allow write: if total(); }
+    match /atividades/{id} { allow read: if daEquipe(resource.data.equipe); allow write: if total(); }
+    match /tratativas/{id} {
+      allow read: if daEquipe(resource.data.equipe);
+      allow create: if total() || (daEquipe(request.resource.data.equipe)
+        && request.resource.data.equipe == equipeDoTecnico(request.resource.data.id));
+      allow update: if total() || (daEquipe(resource.data.equipe)
+        && request.resource.data.equipe == resource.data.equipe
+        && request.resource.data.id == resource.data.id);
+      allow delete: if daEquipe(resource.data.equipe);
+    }
+    // O historico so recebe linhas novas, sempre com o e-mail de quem fez.
+    match /historico/{id} {
+      allow read: if total();
+      allow create: if autorizado() && request.resource.data.quem == request.auth.token.email
+        && request.resource.data.em == request.time;
+    }
   }
 }
