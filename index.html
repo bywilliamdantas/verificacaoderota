@@ -35,7 +35,7 @@ header{background:linear-gradient(var(--az),#0b1a30)}header .w{padding-block:18p
 <div id="barra"></div><div id="filtros"></div></div>
 </div></header>
 <style>
-main.w{padding-block:24px 60px}.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.ctl input{flex:1 1 200px}
+main.w{padding-block:24px 60px}.an-s{display:grid;gap:6px;max-width:520px;margin-bottom:26px;font-size:14px;color:var(--mu)}.an-s select{color:var(--ink)}.atl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.cf{margin-top:34px}.cfd{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 16px;padding:14px 0;border-bottom:1px solid var(--ln)}.cfd ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}.cfd li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px}@media(max-width:560px){.cfd{grid-template-columns:minmax(0,1fr)}}.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.ctl input{flex:1 1 200px}
 .lin{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.9fr) minmax(120px,1.2fr) 118px;gap:4px 16px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:11px 8px}
 .lin:hover{background:var(--pn)}.lin b{font-weight:600;display:block}.cab{font-size:14px;color:var(--mu);cursor:default;padding-block:6px;min-height:0}.cab:hover{background:none}
 .st{display:flex;gap:9px;align-items:center;font-weight:600}.tr{display:flex;gap:4px}.tr i{flex:1;height:26px;border-radius:5px;font:600 13px/26px Sora,sans-serif;text-align:center;color:#05080f;max-width:70px}
@@ -74,7 +74,7 @@ dialog ol{list-style:none;margin:16px 0;padding:0}dialog li{display:grid;grid-te
 <div id="mv" hidden><b id="mv-n"></b><select id="mv-eq" aria-label="Mover para a equipe"></select><button id="mv-ok" class="pri">Mover</button><button id="mv-x">Excluir</button></div><p id="t-m" class="sm mu" role="status"></p><ul class="tc" id="tecs"></ul>
 <div class="bl" id="ace" hidden style="margin-top:34px"><h2>Quem pode entrar</h2><p class="sm mu">Além de você, só entram os e-mails do Google desta lista. Eles veem e alteram tudo, menos esta lista.</p><ul class="eq" id="aces"></ul><form id="f-ace" class="ctl" style="margin:12px 0 0"><input id="a-mail" type="email" placeholder="E-mail do gestor" aria-label="E-mail do gestor"><button>Autorizar</button></form><p id="a-m" class="sm mu" role="status"></p></div>
 <details style="margin-top:34px"><summary style="cursor:pointer;min-height:44px">Importar conferências e dados</summary><div class="cp"><p class="sm mu">Cole aqui o texto gerado pelo Claude na análise da ZUQ.</p><textarea id="i-tx" aria-label="Dados para importar"></textarea><button id="i-ok">Importar</button><p id="i-m" class="sm mu" role="status"></p></div></details></div></div></section>
-<section id="analises" hidden></section>
+<section id="analises" hidden><label class="an-s">Técnico<select id="an-t"></select></label><div id="an-c"></div></section>
 </main>
 <div class="w sm mu" style="padding-bottom:34px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span id="quem"></span><button id="sair">Sair</button></div>
 <dialog id="det"><h2 id="d-n"></h2><p id="d-s" class="mu"></p><ol id="d-h"></ol>
@@ -131,13 +131,21 @@ async function salvar(){if(!db)return $('d-m').textContent='Não foi possível s
   catch(x){$('d-m').textContent='Não salvou. Tente de novo.'}$('salvar').disabled=false}
 const ha60=()=>new Date(Date.now()-60*864e5).toISOString().slice(0,10);
 const mi=s=>+s.slice(0,2)*60+ +s.slice(3,5),A=450,B=1125,X=m=>(m-A)/(B-A)*100;
-function analises(){const el=$('analises');
-  el.innerHTML=ana.map((a,k)=>`<article class="an"><h2>${e(a.titulo)}</h2><p class="mu">${e(a.periodo)}</p><div class="kp">${a.kpis.map(x=>{const[v,t]=x.split('|');return`<div><b>${e(v)}</b>${e(t)}</div>`}).join('')}</div>
+const donoDe=a=>equipe.find(t=>t.id===a.tecnico)||equipe.find(t=>t.n&&norm(a.periodo+' '+a.titulo).includes(norm(t.n)));
+let anT='';
+function conferencias(id){const l=dias().map(d=>[d,rod.filter(r=>r.dia===d&&r.m[id]).sort((a,b)=>a.hora<b.hora?1:-1).map(r=>({hora:r.hora,...r.m[id]}))]).filter(x=>x[1].length);
+  return`<div class="cf"><h2>Conferências registradas</h2>`+(l.map(([d,c])=>`<div class="cfd"><b>${e(fdia(d))}</b><ol>${c.map(p=>`<li><b>${e(p.hora)}</b><span><span class="st"><i class="pt" style="background:${cor(p.s)}"></i>${e((ST[p.s]||ST.X)[0])}</span><span class="mu sm">${e(p.l)}${p.p?' · posição '+e(p.p):''}${p.o?'<br>'+e(p.o):''}</span></span></li>`).join('')}</ol></div>`).join('')||'<p class="mu" style="margin-top:8px">Este técnico ainda não entrou em nenhuma conferência.</p>')+'</div>'}
+function analises(){const dn=ana.map(donoDe),t=equipe.find(x=>x.id===anT),com=equipe.filter(x=>dn.includes(x)).sort((a,b)=>a.n.localeCompare(b.n));if(equipe.length&&!t)anT='';
+  $('an-t').innerHTML='<option value="">Escolha um técnico</option>'+grupos([...equipe].sort((a,b)=>a.n.localeCompare(b.n))).map(([n,l])=>`<optgroup label="${e(n)}">${l.map(x=>`<option value="${e(x.id)}">${e(x.n)}${com.includes(x)?' (com análise)':''}</option>`).join('')}</optgroup>`).join('');$('an-t').value=anT;
+  const el=$('an-c'),arts=artigos(k=>t?dn[k]===t:!dn[k]);
+  if(!t)return el.innerHTML=(!equipe.length?`<p class="mu">${erro||(chegou?'Nenhum técnico cadastrado.':'Carregando…')}</p>`:com.length?`<p class="mu">Análises prontas:</p><div class="atl">${com.map(x=>`<button data-at="${e(x.id)}">${e(x.n)}</button>`).join('')}</div>`:'<p class="mu">Nenhuma análise por período ainda. Escolha um técnico para ver as conferências dele.</p>')+(equipe.length?arts:'');
+  el.innerHTML=(arts||`<h2>${e(t.n)}</h2><p class="mu" style="margin-top:8px">Ainda não há análise por período deste técnico. Peça ao Claude: “analisa o rastreio de ${e(t.n)} neste mês”.</p>`)+conferencias(t.id)}
+const artigos=f=>ana.map((a,k)=>!f(k)?'':`<article class="an"><h2>${e(a.titulo)}</h2><p class="mu">${e(a.periodo)}</p><div class="kp">${a.kpis.map(x=>{const[v,t]=x.split('|');return`<div><b>${e(v)}</b>${e(t)}</div>`}).join('')}</div>
   <p class="sm" style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:8px"><span class="st"><i class="pt" style="background:var(--Q)"></i>Em casa pela manhã</span><span class="st"><i class="pt" style="background:var(--P)"></i>Em casa no meio do dia</span></p>
   <div class="dl"><span></span><div class="eixo">${[8,10,12,14,16,18].map(h=>`<span style="left:${X(h*60)}%">${h}h</span>`).join('')}</div></div>
   ${a.linhas.map(x=>{const[d,o,b,m,t]=x.split('|'),s=(v,c)=>{if(!v)return'';const[i,f]=v.split('-');return`<i style="left:${X(mi(i))}%;width:${X(mi(f))-X(mi(i))}%;background:${c}"></i>`};
   return`<div class="dl"><span class="sm">${e(d)}</span><button data-a="${k}" data-t="${e(`${d}: saiu ${o}, voltou ${b}`+(m?`. Em casa pela manhã ${m.replace('-',' às ')}`:'. Sem passagem em casa pela manhã')+(t?`. Meio do dia ${t.replace('-',' às ')}`:''))}" aria-label="Detalhes de ${e(d)}"><div class="tl"><u style="left:${X(mi(o))}%;width:${X(mi(b))-X(mi(o))}%"></u>${s(m,'var(--Q)')}${s(t,'var(--P)')}</div></button></div>`}).join('')}
-  <p id="lin-${k}" class="sm" style="min-height:44px;margin-top:8px" aria-live="polite">Toque em um dia para ver os horários.</p><p class="obs mu">${e(a.obs)}</p></article>`).join('')||`<p class="mu">${erro||(chegou?'Nenhuma análise ainda. Peça ao Claude uma análise por período.':'Carregando…')}</p>`}
+  <p id="lin-${k}" class="sm" style="min-height:44px;margin-top:8px" aria-live="polite">Toque em um dia para ver os horários.</p><p class="obs mu">${e(a.obs)}</p></article>`).join('');
 function aba(){const h=['#analises','#cadastro'].includes(location.hash)?location.hash.slice(1):'rota';$('heroi').hidden=h!=='rota';for(const x of['rota','cadastro','analises']){$(x).hidden=x!==h;$('aba-'+x).classList.toggle('on',x===h)}}
 const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
 const RP=/(?<![A-Z0-9])([A-Z]{3})[- ]?(\d[A-Z0-9]\d{2})(?![A-Z0-9])/i,placaDe=v=>{const m=RP.exec(v.trim());return m&&m[0].length===v.trim().length?(m[1]+m[2]).toUpperCase():''};
@@ -207,7 +215,8 @@ $('filtros').onclick=v=>{const b=v.target.closest('button');if(b){filtro=b.datas
 $('tab').onclick=v=>{const b=v.target.closest('[data-id]');if(b)abrir(b.dataset.id)};
 $('ops').onclick=v=>{const b=v.target.closest('[data-o]');if(b){op=op===b.dataset.o?'':b.dataset.o;opcoes()}};
 $('fechar').onclick=()=>$('det').close();$('det').onclose=()=>sel=null;$('salvar').onclick=salvar;
-$('analises').onclick=v=>{const b=v.target.closest('[data-a]');if(b)$('lin-'+b.dataset.a).textContent=b.dataset.t};
+$('an-t').onchange=v=>{anT=v.target.value;analises()};
+$('analises').onclick=v=>{const q=v.target.closest('[data-at]');if(q){anT=q.dataset.at;analises();return $('an-t').focus()}const b=v.target.closest('[data-a]');if(b)$('lin-'+b.dataset.a).textContent=b.dataset.t};
 $('copiar').onclick=async()=>{const r=atual();if(!r)return;const l=linhas().filter(t=>fora(t.s)).sort((a,b)=>a.n.localeCompare(b.n)),b=$('copiar');
   const tx=msg(r,l);
   try{await navigator.clipboard.writeText(tx);b.textContent='Lista copiada'}catch(x){b.textContent='Não foi possível copiar'}setTimeout(()=>b.textContent='Copiar quem não saiu',2000)};
@@ -221,9 +230,9 @@ function ligar(rasc){aba();rota();analises();chegou=false;erro='';
   const falha=x=>{erro=x?.code==='permission-denied'?'Esta conta não tem acesso.':'Não consegui carregar os dados. Verifique a internet e reabra.';if(x?.code==='permission-denied')return negado();rota();analises()};
   const fim=setTimeout(()=>{if(!chegou)falha()},12000);solta.push(()=>clearTimeout(fim));let rest=rasc;
   const pinta=()=>{rota();if(rest?.sel&&equipe.length&&rod.length){dia=rest.dia||dia;abrir(rest.sel,rest);rest=null}};
-  ouve(db.collection('equipes'),s=>{eqs=s.docs.map(d=>({id:d.id,nome:String(d.data().nome||'')})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));cadastro();pinta()},falha);
-  ouve(db.collection('tecnicos'),s=>{equipe=s.docs.map(d=>{const x=d.data();return{id:d.id,n:String(x.nome||''),placa:String(x.placa||''),g:String(x.equipe||'')}});cadastro();pinta()},falha);
-  ouve(db.collection('rodadas').orderBy('ts','desc').limit(80),s=>{chegou=true;erro='';clearTimeout(fim);rod=s.docs.map(d=>parte(d.data()));pinta();if(!ana.length)analises()},falha);
+  ouve(db.collection('equipes'),s=>{eqs=s.docs.map(d=>({id:d.id,nome:String(d.data().nome||'')})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));cadastro();pinta();analises()},falha);
+  ouve(db.collection('tecnicos'),s=>{equipe=s.docs.map(d=>{const x=d.data();return{id:d.id,n:String(x.nome||''),placa:String(x.placa||''),g:String(x.equipe||'')}});cadastro();pinta();analises()},falha);
+  ouve(db.collection('rodadas').orderBy('ts','desc').limit(80),s=>{chegou=true;erro='';clearTimeout(fim);rod=s.docs.map(d=>parte(d.data()));pinta();analises()},falha);
   ouve(db.collection('tratativas').where('dia','>=',ha60()),s=>{trat={};s.docs.forEach(d=>trat[d.id]=d.data());tabela()},()=>{});
   ouve(db.collection('analises'),s=>{ana=s.docs.map(d=>d.data());analises()},()=>{})}
 const auth=firebase.initializeApp(window.FIREBASE).auth();auth.languageCode='pt-BR';
@@ -236,7 +245,7 @@ $('f-ace').onsubmit=async v=>{v.preventDefault();const m=$('a-mail').value.trim(
 $('aces').onclick=v=>{const b=v.target.closest('[data-t]');if(b)confirma(b,'Confirmar',async()=>{try{await db.collection('acessos').doc(b.dataset.t).delete();$('a-m').textContent='Acesso removido.'}catch(x){$('a-m').textContent=FALHA}})};
 $('i-ok').onclick=async()=>{const m=$('i-m');let d;try{d=JSON.parse($('i-tx').value)}catch(x){return m.textContent='O texto não está completo ou não é válido. Copie de novo.'}
   const l=Object.entries(d).filter(([k,v])=>/^(equipes|tecnicos|rodadas|analises|tratativas)\/[^/]+$/.test(k)&&v&&typeof v==='object');if(!l.length)return m.textContent='Nenhum dado reconhecido.';
-  for(const[k,v]of l)if(k.startsWith('rodadas/')&&Array.isArray(v.linhas))v.linhas=v.linhas.map(x=>{const[p,...r]=String(x).split('|'),t=equipe.find(q=>q.placa&&q.placa===p);return[t?t.id:p,...r].join('|')});$('i-ok').disabled=true;
+  for(const[k,v]of l)if(k.startsWith('analises/')&&v.tecnico)v.tecnico=equipe.find(q=>q.placa&&q.placa===v.tecnico)?.id||v.tecnico;else if(k.startsWith('rodadas/')&&Array.isArray(v.linhas))v.linhas=v.linhas.map(x=>{const[p,...r]=String(x).split('|'),t=equipe.find(q=>q.placa&&q.placa===p);return[t?t.id:p,...r].join('|')});$('i-ok').disabled=true;
   try{for(let i=0;i<l.length;i+=400){const b=db.batch();l.slice(i,i+400).forEach(([k,v])=>b.set(db.doc(k),v));await b.commit()}$('i-tx').value='';m.textContent=`${l.length} ${l.length===1?'registro importado':'registros importados'}.`}catch(x){m.textContent='Não importou. Nada foi alterado neste lote; tente de novo.'}$('i-ok').disabled=false};
 $('entrar').onclick=async()=>{$('l-m').textContent='';const g=new firebase.auth.GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});try{await auth.signInWithPopup(g)}catch(x){$('l-m').textContent=x.code==='auth/popup-blocked'?'O navegador bloqueou a janela do Google. Libere os pop-ups e tente de novo.':/closed|cancelled/.test(x.code)?'Login cancelado.':'Não foi possível entrar. Tente de novo.'}};
 $('sair').onclick=()=>{para();auth.signOut()};
