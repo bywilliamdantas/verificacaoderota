@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Rota da equipe</title>
-<meta name="claude:search" content="Painel de acompanhamento de rota de técnicos de campo. Mostra quem ainda não saiu de casa, quem está rodando e quem está parado em cada conferência do dia, com busca, filtros, detalhe por técnico e registro de tratativa. Permite cadastrar técnicos por nome e placa, um a um ou em massa, e dividir por equipes. Também guarda análises de rastreamento por período. Visual escuro em azul, no estilo de sala de controle de frota.">
+<meta name="description" content="Acompanhamento de rota da equipe de campo. Acesso restrito."><meta name="robots" content="noindex"><meta name="theme-color" content="#142b48">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap">
 <style>
@@ -13,7 +13,10 @@ button,select{cursor:pointer}:focus-visible{outline:2px solid var(--ac);outline-
 .w{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}.mu{color:var(--mu)}.sm{font-size:14px}[hidden]{display:none!important}
 .on{background:var(--az);border-color:var(--ac)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(var(--az),var(--bg) 70%)}#login>div{width:min(420px,100%);display:grid;gap:16px}#login h1{font-size:40px;line-height:1.05}
 </style></head><body>
+<section id="login"><div><h1>Rota da equipe</h1><p class="mu" id="l-t">Entre com a conta Google autorizada para ver a situação dos técnicos.</p><button id="entrar" class="pri">Entrar com Google</button><p id="l-m" class="sm" role="status" style="color:var(--Q)"></p></div></section>
+<div id="app" hidden>
 <style>
 header{background:linear-gradient(var(--az),#0b1a30)}header .w{padding-block:18px 26px}
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
@@ -68,13 +71,21 @@ dialog ol{list-style:none;margin:16px 0;padding:0}dialog li{display:grid;grid-te
 <form id="f-tec" class="cp"><h2>Novo técnico</h2><label>Nome<input id="c-nome" maxlength="90" autocomplete="off"></label><div class="du"><label>Placa<input id="c-placa" maxlength="8" placeholder="ABC1D23" autocomplete="off"></label><label>Equipe<select id="c-eq"></select></label></div><button class="pri">Cadastrar técnico</button><p id="c-m" class="sm mu" role="status"></p></form>
 <form id="f-mas" class="cp"><h2>Cadastro em massa</h2><p class="sm mu">Cole um técnico por linha: nome e placa, e a equipe se quiser. Pode copiar direto do Excel. Quem já existe é atualizado, sem duplicar.</p><label>Lista<textarea id="m-tx" style="min-height:150px" placeholder="Nome do técnico; ABC1D23; Equipe Norte"></textarea></label><label>Equipe para as linhas sem equipe<select id="m-eq"></select></label><ul id="pv"></ul><button class="pri" id="m-ok" disabled>Cadastrar lista</button><p id="m-m" class="sm mu" role="status"></p></form>
 </div><div><h2 id="t-h">Técnicos</h2><div class="ctl"><input id="t-b" type="search" placeholder="Buscar nome ou placa" aria-label="Buscar técnico"><select id="t-eq" aria-label="Filtrar por equipe"></select><button id="t-tod">Selecionar todos</button></div>
-<div id="mv" hidden><b id="mv-n"></b><select id="mv-eq" aria-label="Mover para a equipe"></select><button id="mv-ok" class="pri">Mover</button><button id="mv-x">Excluir</button></div><p id="t-m" class="sm mu" role="status"></p><ul class="tc" id="tecs"></ul></div></div></section>
+<div id="mv" hidden><b id="mv-n"></b><select id="mv-eq" aria-label="Mover para a equipe"></select><button id="mv-ok" class="pri">Mover</button><button id="mv-x">Excluir</button></div><p id="t-m" class="sm mu" role="status"></p><ul class="tc" id="tecs"></ul>
+<div class="bl" id="ace" hidden style="margin-top:34px"><h2>Quem pode entrar</h2><p class="sm mu">Além de você, só entram os e-mails do Google desta lista. Eles veem e alteram tudo, menos esta lista.</p><ul class="eq" id="aces"></ul><form id="f-ace" class="ctl" style="margin:12px 0 0"><input id="a-mail" type="email" placeholder="E-mail do gestor" aria-label="E-mail do gestor"><button>Autorizar</button></form><p id="a-m" class="sm mu" role="status"></p></div>
+<details style="margin-top:34px"><summary style="cursor:pointer;min-height:44px">Importar conferências e dados</summary><div class="cp"><p class="sm mu">Cole aqui o texto gerado pelo Claude na análise da ZUQ.</p><textarea id="i-tx" aria-label="Dados para importar"></textarea><button id="i-ok">Importar</button><p id="i-m" class="sm mu" role="status"></p></div></details></div></div></section>
 <section id="analises" hidden></section>
 </main>
+<div class="w sm mu" style="padding-bottom:34px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span id="quem"></span><button id="sair">Sair</button></div>
 <dialog id="det"><h2 id="d-n"></h2><p id="d-s" class="mu"></p><ol id="d-h"></ol>
 <h3>Tratativa do dia</h3><div id="ops"></div><textarea id="nota" placeholder="Anotação (opcional)" aria-label="Anotação"></textarea>
 <p id="d-m" class="sm mu" role="status"></p><div class="pe"><button id="fechar">Fechar</button><button id="salvar" class="pri">Salvar</button></div></dialog>
 <dialog id="edt"><form id="f-ed" class="cp"><h2>Editar técnico</h2><label>Nome<input id="x-nome" maxlength="90"></label><div class="du"><label>Placa<input id="x-placa" maxlength="8"></label><label>Equipe<select id="x-eq"></select></label></div><p id="x-m" class="sm mu" role="status"></p><div class="pe"><button type="button" id="x-del" style="margin-right:auto">Excluir</button><button type="button" id="x-f">Fechar</button><button class="pri">Salvar</button></div></form></dialog>
+</div>
+<script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -118,6 +129,7 @@ function opcoes(){$('ops').innerHTML=OPS.map(o=>`<button data-o="${o}" aria-pres
 async function salvar(){if(!db)return $('d-m').textContent='Não foi possível salvar agora. Reabra o painel.';$('salvar').disabled=true;
   try{await db.doc('tratativas/'+dia+'_'+sel).set({dia,id:sel,status:op,nota:$('nota').value.trim(),em:new Date().toISOString()});$('det').close()}
   catch(x){$('d-m').textContent='Não salvou. Tente de novo.'}$('salvar').disabled=false}
+const ha60=()=>new Date(Date.now()-60*864e5).toISOString().slice(0,10);
 const mi=s=>+s.slice(0,2)*60+ +s.slice(3,5),A=450,B=1125,X=m=>(m-A)/(B-A)*100;
 function analises(){const el=$('analises');
   el.innerHTML=ana.map((a,k)=>`<article class="an"><h2>${e(a.titulo)}</h2><p class="mu">${e(a.periodo)}</p><div class="kp">${a.kpis.map(x=>{const[v,t]=x.split('|');return`<div><b>${e(v)}</b>${e(t)}</div>`}).join('')}</div>
@@ -131,7 +143,7 @@ const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(
 const RP=/(?<![A-Z0-9])([A-Z]{3})[- ]?(\d[A-Z0-9]\d{2})(?![A-Z0-9])/i,placaDe=v=>{const m=RP.exec(v.trim());return m&&m[0].length===v.trim().length?(m[1]+m[2]).toUpperCase():''};
 const bonito=n=>{n=n.replace(/\s+/g,' ').trim();return n===n.toUpperCase()?n.toLowerCase().replace(/(^|[\s-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/ (Da|De|Do|Das|Dos|E)(?= )/g,m=>m.toLowerCase()):n};
 const dorme=t=>new Promise(f=>setTimeout(f,t));
-async function grava(f){if(!db)throw 0;try{return await f()}catch(x){if(!['resource_exhausted','unavailable'].includes(x?.code))throw x;await dorme(2500);return f()}}
+async function grava(f){if(!db)throw 0;try{return await f()}catch(x){if(!['resource-exhausted','unavailable'].includes(x?.code))throw x;await dorme(2500);return f()}}
 const doc=(c,id)=>id?db.collection(c).doc(id):db.collection(c).doc();
 const poeTec=t=>grava(()=>doc('tecnicos',t.id).set({nome:t.n,placa:t.placa,equipe:t.g||''}));
 const FALHA='Não salvou. Tente de novo.';
@@ -204,18 +216,29 @@ function msg(r,l){const[x,y,z]=r.dia.split('-'),sem=new Date(+x,y-1,+z).toLocale
   const it=t=>`*${++i}. ${t.n}*\n${t.s==='C'?'Em casa, ':'Carro parado em '}${t.l}\nPlaca: ${t.placa||'não informada'}`+(t.tr?.status?`\nTratativa: ${t.tr.status}`:'');
   return`*ROTA DA EQUIPE*${v?'\n'+(v==='-'?'Sem equipe':nomeEq(v)):''}\n${sem[0].toUpperCase()+sem.slice(1)}, ${z}/${y} às ${r.hora}\n\n`+(l.length?`*Ainda não saíram: ${l.length}*\n\n`+g.map(([n,k])=>(!v&&(g.length>1||n!=='Sem equipe')?`*${n.toUpperCase()}* (${k.length})\n\n`:'')+k.map(it).join('\n\n')).join('\n\n'):'Todos os técnicos já saíram.')}
 const parte=d=>{const m={};for(const x of d.linhas||[]){const[id,s,l,p,o]=x.split('|');m[id]={s,l,p,o}}return{...d,m}};
-async function ligar(rasc){aba();rota();analises();
-  const fim=setTimeout(()=>{if(!chegou){erro='Não consegui carregar os dados. Reabra o painel.';rota();analises()}},12000);
-  const falha=()=>{if(!chegou){erro='Não consegui carregar os dados. Reabra o painel.';rota();analises()}};
-  db=await window.claude?.use?.('db')??null;if(!db)return;let rest=rasc;
+let solta=[];const ouve=(q,f,x)=>solta.push(q.onSnapshot(f,x));
+function ligar(rasc){aba();rota();analises();chegou=false;erro='';
+  const falha=x=>{erro=x?.code==='permission-denied'?'Esta conta não tem acesso.':'Não consegui carregar os dados. Verifique a internet e reabra.';if(x?.code==='permission-denied')return negado();rota();analises()};
+  const fim=setTimeout(()=>{if(!chegou)falha()},12000);solta.push(()=>clearTimeout(fim));let rest=rasc;
   const pinta=()=>{rota();if(rest?.sel&&equipe.length&&rod.length){dia=rest.dia||dia;abrir(rest.sel,rest);rest=null}};
-  db.collection('equipes').onSnapshot(s=>{eqs=s.docs.map(d=>({id:d.id,nome:String(d.data().nome||'')})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));cadastro();pinta()},falha);
-  db.collection('tecnicos').onSnapshot(s=>{equipe=s.docs.map(d=>{const x=d.data();return{id:d.id,n:String(x.nome||''),placa:String(x.placa||''),g:String(x.equipe||'')}});cadastro();pinta()},falha);
-  db.collection('rodadas').orderBy('ts','desc').limit(80).onSnapshot(s=>{chegou=true;erro='';clearTimeout(fim);rod=s.docs.map(d=>parte(d.data()));pinta();if(!ana.length)analises()},falha);
-  db.collection('tratativas').onSnapshot(s=>{trat={};s.docs.forEach(d=>trat[d.id]=d.data());tabela()},()=>{});
-  db.collection('analises').onSnapshot(s=>{ana=s.docs.map(d=>d.data());analises()},()=>{})}
-const hot=window.claude?.hot;const RAS=['c-nome','c-placa','m-tx','e-nome'];hot?.snapshot?.(()=>({ras:RAS.map(i=>$(i).value),sel,op,nota:$('nota').value,dia,hora,filtro}));
-const ini=d=>{d=d||{};dia=d.dia||'';hora=d.hora||'';filtro=d.filtro||'';d.ras?.forEach((v,i)=>$(RAS[i]).value=v);ligar(d.sel?d:null)};
-hot?.ready?hot.ready(ini):ini(hot?.data);
+  ouve(db.collection('equipes'),s=>{eqs=s.docs.map(d=>({id:d.id,nome:String(d.data().nome||'')})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));cadastro();pinta()},falha);
+  ouve(db.collection('tecnicos'),s=>{equipe=s.docs.map(d=>{const x=d.data();return{id:d.id,n:String(x.nome||''),placa:String(x.placa||''),g:String(x.equipe||'')}});cadastro();pinta()},falha);
+  ouve(db.collection('rodadas').orderBy('ts','desc').limit(80),s=>{chegou=true;erro='';clearTimeout(fim);rod=s.docs.map(d=>parte(d.data()));pinta();if(!ana.length)analises()},falha);
+  ouve(db.collection('tratativas').where('dia','>=',ha60()),s=>{trat={};s.docs.forEach(d=>trat[d.id]=d.data());tabela()},()=>{});
+  ouve(db.collection('analises'),s=>{ana=s.docs.map(d=>d.data());analises()},()=>{})}
+const auth=firebase.initializeApp(window.FIREBASE).auth();auth.languageCode='pt-BR';
+if(window.EMULADOR){auth.useEmulator('http://127.0.0.1:9099',{disableWarnings:true});firebase.firestore().useEmulator('127.0.0.1',8080)}
+function mostra(on){$('login').hidden=on;$('app').hidden=!on}
+function para(){solta.forEach(f=>f());solta=[];eqs=[];equipe=[];rod=[];trat={};ana=[];$('ace').hidden=true}
+function negado(){const m=auth.currentUser?.email;if(!m)return;para();mostra(false);auth.signOut();$('l-m').textContent=`A conta ${m} não está autorizada. Peça acesso ao responsável pelo painel.`}
+function acessos(){ouve(db.collection('acessos'),s=>{$('ace').hidden=false;$('aces').innerHTML=s.docs.map(d=>`<li><span>${e(d.id)}</span><button data-t="${e(d.id)}">Remover</button></li>`).join('')||'<li class="mu">Só você tem acesso.</li>'},()=>{$('ace').hidden=true})}
+$('f-ace').onsubmit=async v=>{v.preventDefault();const m=$('a-mail').value.trim().toLowerCase();if(!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(m))return $('a-m').textContent='Informe um e-mail válido.';try{await db.collection('acessos').doc(m).set({em:new Date().toISOString()});$('a-mail').value='';$('a-m').textContent='E-mail autorizado.'}catch(x){$('a-m').textContent=FALHA}};
+$('aces').onclick=v=>{const b=v.target.closest('[data-t]');if(b)confirma(b,'Confirmar',async()=>{try{await db.collection('acessos').doc(b.dataset.t).delete();$('a-m').textContent='Acesso removido.'}catch(x){$('a-m').textContent=FALHA}})};
+$('i-ok').onclick=async()=>{const m=$('i-m');let d;try{d=JSON.parse($('i-tx').value)}catch(x){return m.textContent='O texto não está completo ou não é válido. Copie de novo.'}
+  const l=Object.entries(d).filter(([k,v])=>/^(equipes|tecnicos|rodadas|analises|tratativas)\/[^/]+$/.test(k)&&v&&typeof v==='object');if(!l.length)return m.textContent='Nenhum dado reconhecido.';$('i-ok').disabled=true;
+  try{for(let i=0;i<l.length;i+=400){const b=db.batch();l.slice(i,i+400).forEach(([k,v])=>b.set(db.doc(k),v));await b.commit()}$('i-tx').value='';m.textContent=`${l.length} ${l.length===1?'registro importado':'registros importados'}.`}catch(x){m.textContent='Não importou. Nada foi alterado neste lote; tente de novo.'}$('i-ok').disabled=false};
+$('entrar').onclick=async()=>{$('l-m').textContent='';const g=new firebase.auth.GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});try{await auth.signInWithPopup(g)}catch(x){$('l-m').textContent=x.code==='auth/popup-blocked'?'O navegador bloqueou a janela do Google. Libere os pop-ups e tente de novo.':/closed|cancelled/.test(x.code)?'Login cancelado.':'Não foi possível entrar. Tente de novo.'}};
+$('sair').onclick=()=>{para();auth.signOut()};
+auth.onAuthStateChanged(u=>{para();mostra(!!u);if(!u){rota();cadastro();analises();return}$('l-m').textContent='';$('quem').textContent='Conectado como '+u.email;db=firebase.firestore();ligar(null);acessos()});
 }
 </script></body></html>
