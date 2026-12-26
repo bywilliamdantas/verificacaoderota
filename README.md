@@ -6,7 +6,7 @@ Painel para conferir quem já saiu de casa e a situação de cada técnico ao lo
 
 - **Hoje**: situação de cada técnico por equipe, alertas, OS iniciada, folga, atestado, tratativa e cópia para WhatsApp.
 - **Atividades**: OS iniciadas, abertas e atrasadas de cada técnico.
-- **Análises**: rastreamento por técnico e resumo da semana.
+- **Análises**: comparação das equipes, ficha por técnico com calendário e mapa, pontos de atenção, evolução, resumo da semana e PDF.
 - **Equipes**: técnicos, cadastro em massa, horário limite e acessos.
 - **Arquivos**: importação da escala do mês (.xlsx) e da base de OS (.xls), backup e histórico.
 
