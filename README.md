@@ -4,9 +4,11 @@ Painel para conferir quem já saiu de casa e a situação de cada técnico ao lo
 
 ## Telas
 
-- **Rota do dia**: situação de cada técnico, dividida por equipe, com cópia para WhatsApp e tratativa.
-- **Cadastro**: equipes, técnicos por nome e placa, cadastro em massa, liberação de acesso e importação de conferências.
-- **Análises**: análises de rastreamento por período.
+- **Hoje**: situação de cada técnico por equipe, alertas, OS iniciada, folga, atestado, tratativa e cópia para WhatsApp.
+- **Atividades**: OS iniciadas, abertas e atrasadas de cada técnico.
+- **Análises**: rastreamento por técnico e resumo da semana.
+- **Equipes**: técnicos, cadastro em massa, horário limite e acessos.
+- **Arquivos**: importação da escala do mês (.xlsx) e da base de OS (.xls), backup e histórico.
 
 ## Arquivos
 
@@ -18,7 +20,7 @@ Painel para conferir quem já saiu de casa e a situação de cada técnico ao lo
 
 Este repositório guarda **só o código**. Nomes, placas, posições e e-mails ficam no Firestore e não devem ser colocados aqui.
 
-O login é pela conta Google. Só entram o responsável definido nas regras e os e-mails liberados em **Cadastro > Quem pode entrar**.
+O login é pela conta Google. Só entram o responsável definido nas regras e os e-mails liberados em **Equipes > Acessos**.
 
 | Coleção | Conteúdo |
 |---|---|
@@ -27,6 +29,10 @@ O login é pela conta Google. Só entram o responsável definido nas regras e os
 | `rodadas` | Uma conferência por documento, com linhas `id\|situação\|local\|hora da posição\|observação` |
 | `tratativas` | Cobrado, Justificado, Folga ou Resolvido, com anotação |
 | `analises` | Análises por período |
+| `escalas` | Escala de um mês por equipe |
+| `atividades` | OS abertas por técnico, sem dados de contato do cliente |
+| `config` | Horário limite e momento da última base de OS |
+| `historico` | Quem alterou o quê |
 | `acessos` | E-mails liberados |
 
 Situações: `C` em casa, `N` não saiu (residência não cadastrada), `P` parado na rua, `R` rodando, `G` na empresa, `Q` a confirmar, `X` sem carro na ZUQ.
