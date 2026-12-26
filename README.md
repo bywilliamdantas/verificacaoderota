@@ -35,4 +35,4 @@ O login é pela conta Google. Só entram o responsável definido nas regras e os
 | `historico` | Quem alterou o quê |
 | `acessos` | E-mails liberados |
 
-Situações: `C` em casa, `N` não saiu (residência não cadastrada), `P` parado na rua, `R` rodando, `G` na empresa, `Q` a confirmar, `X` sem carro na ZUQ.
+Situações: `C` em casa, `N` não saiu (residência não cadastrada), `P` parado na rua, `R` rodando, `G` na empresa, `H` já voltou, `Q` a confirmar, `X` sem carro na ZUQ.
