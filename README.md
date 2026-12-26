@@ -35,12 +35,12 @@ O login é pela conta Google. Só entram o responsável definido nas regras e os
 | `historico` | Quem alterou o quê |
 | `acessos` | E-mails liberados |
 
-Início do expediente: no horário de cada técnico o carro já deve ter chegado na OS ou na empresa. Em casa, saindo ou a caminho é atraso.
+Início do expediente: no horário de cada técnico o carro já deve ter chegado na OS ou na empresa. Em casa, saindo ou a caminho é atraso. O dia começa na primeira vez em que o carro liga e anda, mesmo sem sair do endereço. Se o carro dorme na empresa, vale a hora em que ele liga. Sábado, domingo e feriado: 08:00 às 17:24 para todos.
 
 Formatos usados na importação:
 
 - Linha de `rodadas`: `id ou placa|situação|local|hora da posição|observação|latitude|longitude`.
-- Linha de `analises`: `dd/mm|saiu|voltou|casa manhã|casa almoço|casa tarde|km|chegada|tipo`, com tipo `G` empresa, `D` OS dele ou `P` primeira parada.
+- Linha de `analises`: `dd/mm|saiu|voltou|casa manhã|casa almoço|casa tarde|km|chegada|tipo|carro ligou`, com tipo `G` empresa, `D` OS dele ou `P` primeira parada.
 - Parada: `início|fim|local|C, G ou P|latitude|longitude|D, O ou N|tipo da OS`.
 
 Situações: `C` em casa, `N` não saiu (residência não cadastrada), `P` parado na rua, `R` rodando, `G` na empresa, `H` já voltou, `Q` a confirmar, `X` sem carro na ZUQ.
