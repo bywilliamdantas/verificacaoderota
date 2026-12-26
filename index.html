@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Rota da equipe</title>
 <meta name="description" content="Acompanhamento de rota da equipe de campo. Acesso restrito."><meta name="robots" content="noindex"><meta name="theme-color" content="#0e2136">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>try{document.documentElement.dataset.tema=localStorage.getItem('tema')||'claro'}catch(e){}</script>
+<script>try{document.documentElement.dataset.tema=localStorage.getItem('rota-tema')||'claro'}catch(e){}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
 <style>
 :root{color-scheme:light;--bg:#edf1f6;--pn:#fff;--p2:#e7edf4;--p3:#dbe4ee;--ln:#d9e2ec;--ink:#0f2337;--mu:#51667b;--ac:#0b63ce;--bt:#1259cf;--bt2:#0d49ad;--C:#f0705c;--R:#35bd85;--P:#74a8ef;--G:#2fb7cc;--X:#9aabbb;--Q:#f2b53a;--F:#a893f0;--A:#ea86bd;--V:#8fc65a;--tC:#b5341f;--tQ:#855400;--tR:#0c7a4d;--on:#0f2337;--dia:#cfdeef;--vz:#edf1f6}
@@ -283,7 +283,7 @@ $('f-ed').onsubmit=async v=>{v.preventDefault();const er=valida($('x-nome').valu
 $('x-f').onclick=()=>$('edt').close();$('x-del').onclick=v=>confirma(v.target,'Confirmar exclusão',async()=>{try{await tiraTec(equipe.find(t=>t.id===edi));$('edt').close()}catch(x){$('x-m').textContent=FALHA}});
 const ir=h=>{location.hash=h;aba();scrollTo(0,0)};
 for(const x of TELAS)$('aba-'+x).onclick=()=>ir(x);
-const rot=()=>$('tema').textContent=document.documentElement.dataset.tema==='escuro'?'Claro':'Escuro';rot();$('tema').onclick=()=>{const t=document.documentElement.dataset.tema==='escuro'?'claro':'escuro';document.documentElement.dataset.tema=t;try{localStorage.setItem('tema',t)}catch(x){}rot()};
+const rot=()=>$('tema').textContent=document.documentElement.dataset.tema==='escuro'?'Claro':'Escuro';rot();$('tema').onclick=()=>{const t=document.documentElement.dataset.tema==='escuro'?'claro':'escuro';document.documentElement.dataset.tema=t;try{localStorage.setItem('rota-tema',t)}catch(x){}rot()};
 addEventListener('hashchange',()=>{aba();scrollTo(0,0)});
 $('dia').onchange=v=>{dia=v.target.value;hora='';rota()};$('hora').onchange=v=>{hora=v.target.value===doDia().at(-1)?.hora?'':v.target.value;rota()};
 $('busca').oninput=tabela;$('lista').onchange=rota;
