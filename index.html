@@ -338,10 +338,10 @@ $('h-mais').onclick=()=>{hN+=40;historico()};
 $('f-cfg').onsubmit=async v=>{v.preventDefault();const h=$('cf-h').value,m=$('cf-m');if(!h)return m.textContent='Informe o horário.';try{await muda([['config/geral',{...cfg,limite:h}]],'Mudou o horário limite para '+h);m.textContent='Horário salvo.'}catch(x){m.textContent=FALHA}};
 // backup
 const COL=['equipes','tecnicos','rodadas','analises','tratativas','escalas','atividades','config'];
-function ultimoBackup(){try{const u=localStorage.getItem('backup');if(!u)return'Nenhum backup feito neste navegador.';const n=Math.floor((Date.now()-new Date(u))/864e5);return`Último backup neste navegador: ${new Date(u).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}.`+(n>=7?` Já faz ${n} dias.`:'')}catch(x){return''}}
+function ultimoBackup(){try{const u=localStorage.getItem('rota-backup');if(!u)return'Nenhum backup feito neste navegador.';const n=Math.floor((Date.now()-new Date(u))/864e5);return`Último backup neste navegador: ${new Date(u).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}.`+(n>=7?` Já faz ${n} dias.`:'')}catch(x){return''}}
 $('b-ok').onclick=async()=>{const m=$('b-m'),b=$('b-ok');b.disabled=true;m.textContent='Preparando…';try{const o={};let n=0;for(const c of COL){const q=await db.collection(c).get();q.docs.forEach(d=>{o[c+'/'+d.id]=d.data();n++})}
   const u=URL.createObjectURL(new Blob([JSON.stringify({backup:'rota-da-equipe',em:new Date().toISOString(),dados:o})],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=`backup-rota-${hoje()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),9e3);
-  try{localStorage.setItem('backup',new Date().toISOString())}catch(x){}$('b-u').textContent=ultimoBackup();m.textContent=`Backup baixado, com ${n} registros.`}catch(x){m.textContent='Não consegui montar o backup. Tente de novo.'}b.disabled=false};
+  try{localStorage.setItem('rota-backup',new Date().toISOString())}catch(x){}$('b-u').textContent=ultimoBackup();m.textContent=`Backup baixado, com ${n} registros.`}catch(x){m.textContent='Não consegui montar o backup. Tente de novo.'}b.disabled=false};
 const auth=firebase.initializeApp(window.FIREBASE).auth();auth.languageCode='pt-BR';
 if(window.EMULADOR){auth.useEmulator('http://127.0.0.1:9099',{disableWarnings:true});firebase.firestore().useEmulator('127.0.0.1',8080)}
 function mostra(on){$('login').hidden=on;$('app').hidden=!on}
