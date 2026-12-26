@@ -44,3 +44,13 @@ Formatos usados na importação:
 - Parada: `início|fim|local|C, G ou P|latitude|longitude|D, O ou N|tipo da OS`.
 
 Situações: `C` em casa, `N` não saiu (residência não cadastrada), `P` parado na rua, `R` rodando, `G` na empresa, `H` já voltou, `Q` a confirmar, `X` sem carro na ZUQ.
+
+## Regras com data, abono e aplicativo
+
+- `config/geral.regras` e `tecnicos/{id}.regras` guardam as versões antigas de início padrão, margem e expediente, cada uma com `ate` (último dia em que valeu). Os campos fora da lista são a regra atual. `config/geral.ant` guarda a última mudança, para o botão Desfazer.
+- `tratativas/{dia}_{id}` tem `motivo` e `abonado`. Atraso abonado sai das contas.
+- Linha de conferência: `id ou placa|situação|local|hora da posição|obs|lat|lng|hora em que o carro ligou`. As três últimas são opcionais.
+- Um carro parado entre 200 e 500 m de casa, sem ter sido visto longe no dia, aparece como "A confirmar". Depende de `casa.la` e `casa.lo`.
+- Fim do dia: "Em casa antes do fim" compara a volta para casa com o fim do expediente; "Passou do horário" usa a saída do último local. Carro que dorme na empresa não mostra saída antecipada.
+- `telefone` do técnico só serve para abrir a conversa no WhatsApp com o texto pronto.
+- `manifest.webmanifest` e `sw.js` permitem instalar o painel. O `sw.js` guarda apenas os arquivos do site, nunca os dados.
