@@ -54,3 +54,11 @@ Situações: `C` em casa, `N` não saiu (residência não cadastrada), `P` parad
 - Fim do dia: "Em casa antes do fim" compara a volta para casa com o fim do expediente; "Passou do horário" usa a saída do último local. Carro que dorme na empresa não mostra saída antecipada.
 - `telefone` do técnico só serve para abrir a conversa no WhatsApp com o texto pronto.
 - `manifest.webmanifest` e `sw.js` permitem instalar o painel. O `sw.js` guarda apenas os arquivos do site, nunca os dados.
+
+## Claudia
+
+Assistente que lê os últimos 10 dias de trabalho de cada técnico e sugere com quem conversar, quando e como. As sugestões do dia a dia são calculadas no próprio painel.
+
+- `tratativas/conv_{id}_{dia}` com `conversa: true`: conversa marcada ou feita (`feita`, `motivo`, `explicou`, `combinado`, `revisar`, `fecho`).
+- `tratativas/clau_{id ou placa}` com `plano: true`: leitura escrita por IA (`leitura`, `abertura`, `perguntas`, `combinado`, `cuidado`, `dia`), importada pela tela Arquivos. O painel é público e não guarda chave de IA.
+- Quem mora a 10 km ou mais do primeiro local, saiu antes do início e fez o trajeto no tempo normal é tratado como distância, mesmo se a margem do painel for mais dura.
