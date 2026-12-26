@@ -35,7 +35,7 @@ O login é pela conta Google. Só entram o responsável definido nas regras e os
 | `historico` | Quem alterou o quê |
 | `acessos` | E-mails liberados |
 
-Início do expediente: no horário de cada técnico o carro já deve ter chegado na OS ou na empresa. Em casa, saindo ou a caminho é atraso. O dia começa na primeira vez em que o carro liga e anda, mesmo sem sair do endereço. Se o carro dorme na empresa, vale a hora em que ele liga. Quem tem o primeiro local longe de casa ganha uma margem (km e minutos em `config/geral`) e, passando dela, conta como distância se saiu antes do início e o trajeto levou o tempo normal. Sábado, domingo e feriado: 08:00 às 17:24 para todos.
+Início do expediente: no horário de cada técnico o carro já deve ter chegado na OS ou na empresa. Em casa, saindo ou a caminho é atraso. O dia começa na primeira vez em que o carro liga e anda, mesmo sem sair do endereço. Se o carro dorme na empresa, vale a hora em que ele liga. Quem tem o primeiro local longe de casa ganha uma margem (km e minutos em `config/geral`) e, passando dela, conta como distância se saiu antes do início e o trajeto levou o tempo normal. O campo `margem` do técnico (minutos) passa na frente da margem geral, em qualquer distância. Sábado, domingo e feriado: 08:00 às 17:24 para todos.
 
 Formatos usados na importação:
 
