@@ -615,8 +615,8 @@ const rot=()=>$('tema').textContent=document.documentElement.dataset.tema==='esc
 addEventListener('hashchange',()=>{aba();scrollTo(0,0)});
 $('dia').onchange=v=>{dia=v.target.value;hora='';rota()};$('hora').onchange=v=>{hora=v.target.value===doDia().at(-1)?.hora?'':v.target.value;rota()};
 $('busca').oninput=tabela;$('lista').onchange=rota;
-$('filtros').onclick=v=>{const b=v.target.closest('button');if(b){filtro=b.dataset.k;$('busca').value='';rota()}};
-$('o-f').onclick=v=>{const b=v.target.closest('button');if(b){oF=b.dataset.k;$('o-b').value='';atividades()}};$('o-b').oninput=$('o-e').onchange=atividades;$('o-c').onclick=v=>{const b=v.target.closest('[data-id]');if(b)abrir(b.dataset.id)};
+$('filtros').onclick=v=>{const b=v.target.closest('button');if(b){filtro=filtro===b.dataset.k?'tds':b.dataset.k;$('busca').value='';rota()}};
+$('o-f').onclick=v=>{const b=v.target.closest('button');if(b){oF=oF===b.dataset.k?'tds':b.dataset.k;$('o-b').value='';atividades()}};$('o-b').oninput=$('o-e').onchange=atividades;$('o-c').onclick=v=>{const b=v.target.closest('[data-id]');if(b)abrir(b.dataset.id)};
 $('tab').onchange=trocaSt(()=>dia,'r-m');$('s-l').onchange=trocaSt(()=>$('s-d').value,'s-m');$('s-d').onchange=$('s-e').onchange=$('s-b').oninput=escala;
 $('tab').onclick=v=>{
   const b=v.target.closest('[data-id]');if(b)abrir(b.dataset.id)};
