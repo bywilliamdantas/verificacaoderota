@@ -8,7 +8,7 @@ Painel para conferir quem já saiu de casa e a situação de cada técnico ao lo
 - **Atividades**: OS iniciadas, abertas e atrasadas de cada técnico.
 - **Análises**: comparação das equipes, ficha por técnico com calendário e mapa, pontos de atenção, evolução, resumo da semana e PDF.
 - **Equipes**: técnicos, cadastro em massa, horário limite e acessos.
-- **Arquivos**: importação da escala do mês (.xlsx) e da base de OS (.xls), backup e histórico.
+- **Arquivos**: importação da escala do mês (.xlsx), da base de OS abertas (.xls) e das OS encerradas (.csv), backup e histórico.
 
 ## Arquivos
 
@@ -27,6 +27,7 @@ O login é pela conta Google. Só entram o responsável definido nas regras e os
 | `equipes` | `nome` |
 | `tecnicos` | `nome`, `placa`, `equipe` |
 | `rodadas` | Uma conferência por documento, com linhas `id\|situação\|local\|hora da posição\|observação` |
+| `analises/enc_{mês}_{id}` | OS encerradas por dia: hora da baixa, situação, serviço, resultado, bairro e protocolo. Sem dados do cliente |
 | `tratativas` | Cobrado, Justificado, Folga ou Resolvido, com anotação |
 | `analises` | Análises por período |
 | `escalas` | Escala de um mês por equipe |
