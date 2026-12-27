@@ -62,4 +62,6 @@ Assistente que lê os últimos 10 dias de trabalho de cada técnico e sugere com
 
 - `tratativas/conv_{id}_{dia}` com `conversa: true`: conversa marcada ou feita (`feita`, `motivo`, `explicou`, `combinado`, `revisar`, `fecho`).
 - `tratativas/clau_{id ou placa}` com `plano: true`: leitura escrita por IA (`leitura`, `abertura`, `perguntas`, `combinado`, `cuidado`, `dia`), importada pela tela Arquivos. O painel é público e não guarda chave de IA.
+- Impressão: roteiro (uso do supervisor) e pauta para o técnico, sem a leitura, os cuidados e o preparo.
+- Relatório: e-mail pronto com indicadores e ações registradas. Nunca leva o motivo nem o que o técnico explicou.
 - Quem mora a 10 km ou mais do primeiro local, saiu antes do início e fez o trajeto no tempo normal é tratado como distância, mesmo se a margem do painel for mais dura.
