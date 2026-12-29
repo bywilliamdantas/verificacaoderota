@@ -7,3 +7,5 @@ window.FIREBASE = {
   messagingSenderId: "831695044999",
   appId: "1:831695044999:web:097bb4f02f0d51145e5322"
 };
+// Chave publica do App Check (reCAPTCHA Enterprise). So funciona no endereco do painel.
+window.APPCHECK = "6LeeZVMuAAAAAKQzXn4le7jbAXk1oykMwNVJribs";
