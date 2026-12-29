@@ -116,6 +116,7 @@ test('a assinatura importada entra no fim dos três tipos de e-mail e pode ser r
   await g.setInputFiles('#as-f', { name: 'ass.png', mimeType: 'image/png', buffer: PNG }); await g.waitForTimeout(400);
   assert.match(await g.innerText('#as-m'), /Assinatura salva/);
   for (const t of ['h', 'p', 'f']) { await g.selectOption('#rl-t', t); assert.equal(await g.locator('#rl-v img[src^="data:image/png"]').count(), 1, t); }
+  assert.match(await g.locator('#rl-v img').getAttribute('style'), /height:auto/);
   await g.setInputFiles('#as-f', { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('nada') }); await g.waitForTimeout(300);
   assert.match(await g.innerText('#as-m'), /Não consegui ler/);
   await g.click('#as-x'); await g.click('#as-x'); await g.waitForTimeout(300); assert.equal(await g.locator('#rl-v img').count(), 0);
