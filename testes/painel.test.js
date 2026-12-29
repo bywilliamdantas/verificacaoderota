@@ -1,0 +1,98 @@
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+import { AGORA, DONO, GESTOR, FORA, dados } from './dados.js';
+
+const aqui = f => new URL(f, import.meta.url);
+const HTML = readFileSync(aqui('../index.html'), 'utf8'), FALSO = readFileSync(aqui('firebase-falso.js'), 'utf8'), CONTRASTE = readFileSync(aqui('contraste.js'), 'utf8');
+const TELAS = ['rota', 'os', 'analises/eq', 'analises/tec', 'analises/at', 'analises/ev', 'analises/sem', 'claudia/hoje', 'claudia/crono', 'claudia/tec', 'claudia/reg', 'claudia/rel', 'cadastro/tec', 'cadastro/esc', 'cadastro/novo', 'cadastro/eq', 'cadastro/ace', 'dados/up', 'dados/bk', 'dados/hi'];
+const TAMANHOS = [[1440, 900], [390, 844]], TEMAS = ['claro', 'escuro'];
+let nav;
+before(async () => { nav = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); });
+after(() => nav.close());
+
+async function abre({ quem = DONO, w = 1440, h = 900, tema = 'claro', D = dados(), agora = AGORA } = {}) {
+  const c = await nav.newContext({ viewport: { width: w, height: h }, locale: 'pt-BR', timezoneId: 'America/Fortaleza', serviceWorkers: 'block', reducedMotion: 'reduce' }), g = await c.newPage();
+  g.erros = []; g.on('pageerror', e => g.erros.push(String(e)));
+  await c.route('**/*', r => r.request().url() === 'https://painel.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.abort());
+  await g.clock.setFixedTime(new Date(agora));
+  await g.addInitScript(`window.__TESTE=${JSON.stringify({ D, DONO })};${FALSO};try{localStorage.setItem('rota-tema2','${tema}')}catch(x){}`);
+  await g.goto('https://painel.test/', { waitUntil: 'domcontentloaded' });
+  await g.evaluate(q => { window.QUEM = q; }, quem);
+  await g.click('#entrar'); await g.waitForTimeout(900);
+  g.vai = async t => { await g.evaluate(x => { location.hash = x; }, t); await g.waitForTimeout(200); };
+  g.fim = () => c.close();
+  return g;
+}
+
+test('todas as telas abrem sem erro, sem rolagem lateral e com textos legíveis', async () => {
+  for (const [w, h] of TAMANHOS) for (const tema of TEMAS) {
+    const g = await abre({ w, h, tema }); await g.addScriptTag({ content: CONTRASTE });
+    for (const t of TELAS) {
+      await g.vai(t);
+      assert.ok(await g.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `rolagem lateral em ${t}, ${w}px`);
+      assert.deepEqual(await g.evaluate(() => window.contraste()), {}, `contraste em ${t}, ${tema}, ${w}px`);
+    }
+    assert.deepEqual(g.erros, []); await g.fim();
+  }
+});
+
+test('texto malicioso vindo do banco aparece como texto', async () => {
+  const g = await abre({ D: dados('<img src=x onerror="window.INVADIU=1">') });
+  for (const t of TELAS) await g.vai(t);
+  assert.equal(await g.evaluate(() => window.INVADIU), undefined);
+  assert.equal(await g.locator('img[src="x"]').count(), 0); await g.fim();
+});
+
+test('Comece por aqui mostra os casos sem tratativa, no máximo 3', async () => {
+  const g = await abre();
+  assert.equal(await g.locator('#com li').count(), 3);
+  assert.match(await g.locator('#com li').first().innerText(), /Em casa às 09:05/);
+  await g.locator('#com [data-id]').first().click(); assert.ok(await g.locator('#det').isVisible()); await g.click('#fechar');
+  await g.selectOption('#lista', 'b'); await g.waitForTimeout(150);
+  assert.doesNotMatch(await g.innerText('#com'), /Equipe Azul/);
+  await g.fim();
+});
+
+test('avisa quando a posição é antiga, quando falta a conferência do dia e quando a hora vista não é a última', async () => {
+  let g = await abre(); assert.doesNotMatch(await g.innerText('#avisos'), /Posições de/);
+  await g.selectOption('#hora', '07:20'); await g.waitForTimeout(150);
+  assert.match(await g.innerText('#avisos'), /A última é das 09:05/); assert.ok(await g.locator('#com').isHidden()); await g.fim();
+  g = await abre({ agora: '2031-03-18T11:20:00-03:00' }); assert.match(await g.innerText('#avisos'), /Posições de 2h15 atrás/); await g.fim();
+  g = await abre({ agora: '2031-03-19T08:00:00-03:00' }); assert.match(await g.innerText('#avisos'), /Ainda não há conferência de hoje/); assert.ok(await g.locator('#com').isHidden()); await g.fim();
+});
+
+test('lembrete de backup aparece depois de 7 dias, só para o responsável, e some depois do backup', async () => {
+  let g = await abre(); assert.match(await g.innerText('#avisos'), /último backup foi há 17 dias/);
+  await g.click('[data-bk]'); await g.waitForTimeout(200); const baixa = g.waitForEvent('download'); await g.click('#b-ok'); await baixa; await g.waitForTimeout(400);
+  await g.vai('rota'); assert.doesNotMatch(await g.innerText('#avisos'), /backup/);
+  assert.match(await g.evaluate(() => D['config/geral'].bk), /^2031-03-18/); await g.fim();
+  g = await abre({ quem: GESTOR }); assert.doesNotMatch(await g.innerText('#avisos'), /backup/); await g.fim();
+});
+
+test('o gestor vê só a própria equipe e não apaga conversa feita', async () => {
+  const g = await abre({ quem: GESTOR });
+  assert.equal(await g.locator('#tab .lin:not(.cbl)').count() <= 6, true);
+  assert.doesNotMatch(await g.innerText('#app'), /Equipe Verde/);
+  await g.vai('claudia/reg'); await g.locator('#cl-r [data-ed]').first().click(); await g.waitForTimeout(200);
+  assert.ok(await g.locator('#k-x').isHidden()); assert.ok(await g.locator('#k-d').isDisabled());
+  await g.click('#k-c'); assert.deepEqual(g.erros, []); await g.fim();
+});
+
+test('quem não tem acesso não vê dados', async () => {
+  const g = await abre({ quem: FORA }); assert.doesNotMatch(await g.locator('body').innerText(), /Ana Exemplo/); await g.fim();
+});
+
+test('a conversa feita tem antes e depois', async () => {
+  const g = await abre(); await g.vai('claudia/reg');
+  assert.match(await g.innerText('#cl-ef'), /1 técnico comparado/); assert.match(await g.innerText('#cl-ef'), /dias antes e em \d+ de \d+ depois/); await g.fim();
+});
+
+test('o repositório não guarda telefone nem e-mail real', () => {
+  for (const f of ['../index.html', '../README.md', '../AGENTS.md', '../DESIGN.md', '../firestore.rules', 'dados.js']) {
+    const t = readFileSync(aqui(f), 'utf8');
+    assert.doesNotMatch(t, /[\w.]+@(gmail|hotmail|outlook|yahoo|icloud)\.[a-z]+/i, f);
+    assert.doesNotMatch(t, /\b85\s?9\d{4}-?\d{4}\b(?<!0000-?0000)/, f);
+  }
+});

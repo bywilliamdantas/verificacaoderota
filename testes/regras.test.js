@@ -1,0 +1,44 @@
+// Confere firestore.rules no simulador oficial do Firebase: npm run regras
+import test, { before, after, beforeEach } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, assertSucceeds as pode, assertFails as nega } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { DONO, GESTOR, FORA } from './dados.js';
+const GERAL = 'geral@exemplo.test';
+let amb;
+before(async () => { amb = await initializeTestEnvironment({ projectId: 'demo-rota', firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').replace('EMAIL_DO_RESPONSAVEL', DONO) } }); });
+after(() => amb.cleanup());
+const T = 'tratativas/';
+beforeEach(async () => {
+  await amb.clearFirestore();
+  await amb.withSecurityRulesDisabled(async c => {
+    const b = c.firestore(), poe = (p, v) => setDoc(doc(b, p), v), x = { id: 't0', dia: '2031-03-18', equipe: 'a' };
+    await poe('acessos/' + GESTOR, { equipes: ['a'] }); await poe('acessos/' + GERAL, {});
+    await poe('tecnicos/t0', { nome: 'Ana Exemplo', equipe: 'a' }); await poe('tecnicos/t9', { nome: 'Leo Exemplo', equipe: 'b' });
+    await poe(T + '2031-03-18_t0', { ...x, status: 'Cobrado' }); await poe(T + 'aus_t0_2031-03-18', { ...x, tipo: 'Folga' });
+    await poe(T + 'conv_t0_2031-03-10', { ...x, conversa: true, feita: true }); await poe(T + 'conv_t0_2031-03-19', { ...x, conversa: true, feita: false });
+    await poe(T + '2031-03-18_t9', { ...x, id: 't9', equipe: 'b', status: 'Cobrado' });
+  });
+});
+const como = m => amb.authenticatedContext(m, { email: m, email_verified: true }).firestore(), em = (b, p) => doc(b, p);
+
+test('o responsável apaga qualquer tratativa', async () => { const b = como(DONO); await pode(deleteDoc(em(b, T + '2031-03-18_t0'))); await pode(deleteDoc(em(b, T + 'conv_t0_2031-03-10'))); });
+for (const m of [GESTOR, GERAL]) test(`${m} não apaga tratativa nem conversa feita`, async () => {
+  const b = como(m);
+  await nega(deleteDoc(em(b, T + '2031-03-18_t0'))); await nega(deleteDoc(em(b, T + 'conv_t0_2031-03-10')));
+  await nega(updateDoc(em(b, T + 'conv_t0_2031-03-10'), { feita: false }));
+  await pode(updateDoc(em(b, T + 'conv_t0_2031-03-10'), { fecho: 'sim' }));
+  await pode(deleteDoc(em(b, T + 'aus_t0_2031-03-18'))); await pode(deleteDoc(em(b, T + 'conv_t0_2031-03-19')));
+});
+test('o gestor fica dentro da própria equipe', async () => {
+  const b = como(GESTOR);
+  await pode(getDoc(em(b, 'tecnicos/t0'))); await nega(getDoc(em(b, 'tecnicos/t9')));
+  await pode(updateDoc(em(b, T + '2031-03-18_t0'), { status: 'Resolvido' })); await nega(updateDoc(em(b, T + '2031-03-18_t9'), { status: 'Resolvido' }));
+  await pode(setDoc(em(b, T + '2031-03-17_t0'), { id: 't0', dia: '2031-03-17', equipe: 'a', status: 'Cobrado' }));
+  await nega(setDoc(em(b, T + '2031-03-17_t9'), { id: 't9', dia: '2031-03-17', equipe: 'a', status: 'Cobrado' }));
+  await nega(setDoc(em(b, 'config/geral'), { limite: '09:00' })); await nega(setDoc(em(b, 'acessos/' + GESTOR), {}));
+});
+test('sem acesso, sem login ou com e-mail não confirmado não lê nada', async () => {
+  await nega(getDoc(em(como(FORA), 'tecnicos/t0'))); await nega(getDoc(em(amb.unauthenticatedContext().firestore(), 'tecnicos/t0')));
+  await nega(getDoc(em(amb.authenticatedContext('x', { email: DONO, email_verified: false }).firestore(), 'tecnicos/t0')));
+});

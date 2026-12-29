@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "painel": "node --test painel.test.js",
+    "regras": "firebase emulators:exec --only firestore --project demo-rota \"node --test regras.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.0.0",
+    "firebase-tools": "^16.0.0",
+    "playwright": "^1.56.0"
+  }
+}

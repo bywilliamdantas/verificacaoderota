@@ -25,6 +25,11 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/tecnicos/$(id)).data.equipe;
     }
 
+    // Uma conversa registrada como feita continua feita: so o responsavel desfaz.
+    function conversaFica() {
+      return resource.data.get('feita', false) != true || request.resource.data.get('feita', false) == true;
+    }
+
     match /acessos/{email} {
       allow get: if verificado() && request.auth.token.email == email;
       allow read, write: if dono();
@@ -40,10 +45,13 @@ service cloud.firestore {
       allow read: if daEquipe(resource.data.equipe);
       allow create: if total() || (daEquipe(request.resource.data.equipe)
         && request.resource.data.equipe == equipeDoTecnico(request.resource.data.id));
-      allow update: if total() || (daEquipe(resource.data.equipe)
+      allow update: if dono() || (conversaFica() && (total() || (daEquipe(resource.data.equipe)
         && request.resource.data.equipe == resource.data.equipe
-        && request.resource.data.id == resource.data.id);
-      allow delete: if daEquipe(resource.data.equipe);
+        && request.resource.data.id == resource.data.id)));
+      // So o responsavel apaga. Os gestores ainda podem tirar uma folga (aus_)
+      // ou desmarcar uma conversa que ainda nao aconteceu (conv_).
+      allow delete: if dono() || (daEquipe(resource.data.equipe) && (id.matches('aus_.*')
+        || (id.matches('conv_.*') && resource.data.get('feita', false) != true)));
     }
     // O historico so recebe linhas novas, sempre com o e-mail de quem fez.
     match /historico/{id} {

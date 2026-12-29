@@ -1,5 +1,5 @@
 // Guarda só a casca do painel. Os dados vêm do Firebase e nunca passam por aqui.
-const C='rota-v18',F=['./','index.html','firebase-config.js','manifest.webmanifest','icone-192.png','cidade.webp'];
+const C='rota-v19',F=['./','index.html','firebase-config.js','manifest.webmanifest','icone-192.png','cidade.webp'];
 self.addEventListener('install',v=>v.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',v=>v.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('rota-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',v=>{const u=new URL(v.request.url);if(v.request.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(new URL(self.registration.scope).pathname))return;

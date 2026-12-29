@@ -15,6 +15,8 @@ Painel para conferir quem já saiu de casa e a situação de cada técnico ao lo
 - `index.html`: o painel completo.
 - `firebase-config.js`: configuração pública do Firebase (não é senha).
 - `firestore.rules`: modelo das regras de acesso, publicadas no console do Firebase.
+- `AGENTS.md` e `DESIGN.md`: regras do projeto e padrão visual, para quem for mexer no código.
+- `testes/`: testes automáticos com dados inventados. Rodam sozinhos a cada proposta de mudança.
 
 ## Dados e acesso
 
@@ -65,3 +67,12 @@ Assistente que lê os últimos 10 dias de trabalho de cada técnico e sugere com
 - Impressão: roteiro (uso do supervisor) e pauta para o técnico, em uma folha, com resumo da análise, combinado e assinaturas. A pauta não leva a leitura, os cuidados nem o preparo.
 - Relatório: e-mail pronto em dois tipos, Horários e permanência em casa (com as ações registradas) e Produção (com meta por dia). Nunca leva o motivo nem o que o técnico explicou.
 - Quem mora a 10 km ou mais do primeiro local, saiu antes do início e fez o trajeto no tempo normal é tratado como distância, mesmo se a margem do painel for mais dura.
+
+## Avisos e comparações
+
+- Hoje avisa quando a posição tem 1 hora ou mais, quando falta a conferência do dia e, só para o responsável, quando o último backup (`config/geral.bk`) tem 7 dias ou mais.
+- "Comece por aqui" mostra até 3 casos sem tratativa da última conferência de hoje. A ordem é: não saiu, chegou atrasado, já voltou para casa, a confirmar, sem posição, parado e sem OS. O histórico dos últimos 10 dias desempata.
+- "Normal por técnico" é o valor do meio das OS concluídas por dia, entre quem tem 5 dias ou mais de base. "Abaixo do normal" é 20% ou mais abaixo dele.
+- "As conversas funcionaram?" compara até 10 dias antes e 10 depois da última conversa, pelo assunto dela, com no mínimo 3 dias de cada lado. Só chama de melhora ou piora uma mudança de 20 pontos ou mais.
+- Só o responsável apaga tratativa e conversa feita.
+- App Check (opcional): com `window.APPCHECK = "chave do site"` em `firebase-config.js`, o painel se identifica ao Firebase. Ative a exigência no console só depois de ver os acessos verificados.

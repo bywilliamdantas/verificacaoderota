@@ -1,0 +1,8 @@
+node_modules/
+*.log
+*.xls
+*.xlsx
+*.csv
+*.kml
+backup*.json
+dbg.html
