@@ -38,7 +38,7 @@ cd testes
 npm install
 npx playwright install chromium
 npm run painel   # telas, contraste, permissões e avisos
-npm run regras   # firestore.rules no simulador do Firebase (precisa de Java 21)
+npm run regras   # firestore.rules no simulador do Firebase (precisa de Java 25)
 ```
 
 As regras do banco **não** vão ao ar com o site: o responsável cola `firestore.rules` no console do Firebase, trocando `EMAIL_DO_RESPONSAVEL`.
