@@ -110,6 +110,36 @@ test('o Feedback avisa quando faltam combinado e data, e quando não há convers
   await g.selectOption('#cl-e', 'b'); await g.waitForTimeout(150); assert.match(await g.innerText('#rl-v'), /Nenhuma conversa feita/); await g.fim();
 });
 
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+test('a assinatura importada entra no fim dos três tipos de e-mail e pode ser removida', async () => {
+  const g = await abre({ quem: GESTOR }); await g.vai('claudia/rel');
+  await g.setInputFiles('#as-f', { name: 'ass.png', mimeType: 'image/png', buffer: PNG }); await g.waitForTimeout(400);
+  assert.match(await g.innerText('#as-m'), /Assinatura salva/);
+  for (const t of ['h', 'p', 'f']) { await g.selectOption('#rl-t', t); assert.equal(await g.locator('#rl-v img[src^="data:image/png"]').count(), 1, t); }
+  await g.setInputFiles('#as-f', { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('nada') }); await g.waitForTimeout(300);
+  assert.match(await g.innerText('#as-m'), /Não consegui ler/);
+  await g.click('#as-x'); await g.click('#as-x'); await g.waitForTimeout(300); assert.equal(await g.locator('#rl-v img').count(), 0);
+  assert.deepEqual(g.erros, []); await g.fim();
+});
+
+test('o documento assinado é guardado em partes, abre igual e só o responsável remove', async () => {
+  const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(1500000, 7)]), D = dados();
+  const abreC = async g => { await g.vai('claudia/reg'); await g.locator('#cl-r [data-ed]').first().click(); await g.waitForTimeout(200); };
+  let g = await abre({ quem: GESTOR, D }); await abreC(g);
+  await g.setInputFiles('#k-df', [{ name: 'folha.pdf', mimeType: 'application/pdf', buffer: pdf }, { name: 'foto.png', mimeType: 'image/png', buffer: PNG }, { name: 'ruim.txt', mimeType: 'text/plain', buffer: Buffer.from('oi') }]); await g.waitForTimeout(700);
+  assert.match(await g.innerText('#k-dl'), /folha\.pdf 1,5 MB, falta salvar/); assert.match(await g.innerText('#k-dm'), /Não consegui ler ruim\.txt/);
+  await g.click('#k-sv'); await g.waitForTimeout(400);
+  const salvo = await g.evaluate(() => D), c = salvo['tratativas/conv_t0_2031-03-10'];
+  assert.deepEqual(c.docs.map(d => [d.n, d.t, d.p]), [['folha.pdf', 'application/pdf', 3], ['foto.png', 'image/jpeg', 1]]); assert.equal(c.docs[0].dados, undefined);
+  assert.ok(Buffer.from([0, 1, 2].map(i => salvo[`documentos/${c.docs[0].i}_${i}`].dados).join(''), 'base64').equals(pdf));
+  assert.equal(await g.locator('#cl-r [data-do]').count(), 2);
+  const p = g.context().waitForEvent('page'); await g.locator('#cl-r [data-do]').last().click(); const w = await p; await w.waitForURL(/^blob:/); await w.close();
+  await abreC(g); assert.equal(await g.locator('[data-dx]').count(), 0); await g.fill('#k-co', 'Outro combinado'); await g.click('#k-sv'); await g.waitForTimeout(300);
+  assert.equal(await g.evaluate(() => D['tratativas/conv_t0_2031-03-10'].docs.length), 2); assert.deepEqual(g.erros, []); await g.fim();
+  g = await abre({ D: salvo }); await abreC(g); await g.locator('[data-dx]').first().click(); await g.click('#k-sv'); await g.waitForTimeout(300);
+  assert.equal(await g.evaluate(() => Object.keys(D).filter(k => k.startsWith('documentos/')).length), 1); await g.fim();
+});
+
 test('o repositório não guarda telefone nem e-mail real', () => {
   for (const f of ['../index.html', '../README.md', '../AGENTS.md', '../DESIGN.md', '../firestore.rules', 'dados.js']) {
     const t = readFileSync(aqui(f), 'utf8');

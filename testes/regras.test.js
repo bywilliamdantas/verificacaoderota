@@ -42,3 +42,16 @@ test('sem acesso, sem login ou com e-mail não confirmado não lê nada', async 
   await nega(getDoc(em(como(FORA), 'tecnicos/t0'))); await nega(getDoc(em(amb.unauthenticatedContext().firestore(), 'tecnicos/t0')));
   await nega(getDoc(em(amb.authenticatedContext('x', { email: DONO, email_verified: false }).firestore(), 'tecnicos/t0')));
 });
+test('documento assinado: a equipe envia e lê, ninguém muda e só o responsável apaga', async () => {
+  const b = como(GESTOR), d = { id: 't0', equipe: 'a', dados: 'QQ==' };
+  await pode(setDoc(em(b, 'documentos/x_0'), d)); await pode(getDoc(em(b, 'documentos/x_0')));
+  await nega(updateDoc(em(b, 'documentos/x_0'), { dados: 'Qg==' })); await nega(deleteDoc(em(b, 'documentos/x_0')));
+  await nega(setDoc(em(b, 'documentos/y_0'), { ...d, id: 't9' }));
+  await pode(setDoc(em(como(GERAL), 'documentos/z_0'), { id: 't9', equipe: 'b', dados: 'QQ==' })); await nega(getDoc(em(b, 'documentos/z_0')));
+  await nega(getDoc(em(como(FORA), 'documentos/x_0'))); await pode(deleteDoc(em(como(DONO), 'documentos/x_0')));
+});
+test('a assinatura de e-mail é só de quem importou', async () => {
+  await pode(setDoc(em(como(GESTOR), 'assinaturas/' + GESTOR), { img: 'x' })); await pode(getDoc(em(como(GESTOR), 'assinaturas/' + GESTOR)));
+  for (const m of [DONO, GERAL]) { await nega(getDoc(em(como(m), 'assinaturas/' + GESTOR))); await nega(setDoc(em(como(m), 'assinaturas/' + GESTOR), { img: 'y' })); }
+  await nega(setDoc(em(como(FORA), 'assinaturas/' + FORA), { img: 'x' }));
+});

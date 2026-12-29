@@ -53,6 +53,17 @@ service cloud.firestore {
       allow delete: if dono() || (daEquipe(resource.data.equipe) && (id.matches('aus_.*')
         || (id.matches('conv_.*') && resource.data.get('feita', false) != true)));
     }
+    // Folha assinada pelo tecnico. Nao muda depois de enviada, e so o responsavel apaga.
+    match /documentos/{id} {
+      allow read: if daEquipe(resource.data.equipe);
+      allow create: if total() || (daEquipe(request.resource.data.equipe)
+        && request.resource.data.equipe == equipeDoTecnico(request.resource.data.id));
+      allow delete: if dono();
+    }
+    // Imagem que vai no fim do e-mail: cada pessoa so ve e muda a sua.
+    match /assinaturas/{email} {
+      allow read, write: if autorizado() && request.auth.token.email == email;
+    }
     // O historico so recebe linhas novas, sempre com o e-mail de quem fez.
     match /historico/{id} {
       allow read: if total();
