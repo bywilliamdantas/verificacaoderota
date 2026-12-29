@@ -94,7 +94,7 @@ test('o relatório Feedback usa só conversas feitas e traz combinado e nova an�
   const g = await abre({ D }); await g.vai('claudia/rel'); await g.selectOption('#rl-t', 'f');
   assert.equal(await g.locator('#rl-cv option').count(), 1);
   const v = await g.innerText('#rl-v');
-  assert.match(v, /Feedback ao técnico Ana Exemplo: conversa de 10\/03\/2031/); assert.match(v, /às 17:15/); assert.match(v, /análise de 01\/03\/2031 a 09\/03\/2031/);
+  assert.match(v, /APLICAÇÃO DE FEEDBACK - ANA EXEMPLO - 10\/03\/2031/); assert.match(v, /às 17:15/); assert.match(v, /análise de 01\/03\/2031 a 09\/03\/2031/);
   assert.match(v, /houve atraso em 3 de 9 dias/); assert.match(v, /Sair 15 min antes\./); assert.match(v, /Em 25\/03\/2031/);
   assert.doesNotMatch(v, /Segredo|Só você vê/);
   await g.locator('[data-rp="i"]').uncheck(); assert.doesNotMatch(await g.innerText('#rl-v'), /houve atraso/);
