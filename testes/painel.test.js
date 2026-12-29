@@ -89,6 +89,27 @@ test('a conversa feita tem antes e depois', async () => {
   assert.match(await g.innerText('#cl-ef'), /1 técnico comparado/); assert.match(await g.innerText('#cl-ef'), /dias antes e em \d+ de \d+ depois/); await g.fim();
 });
 
+test('o relatório Feedback usa só conversas feitas e traz combinado e nova análise', async () => {
+  const D = dados(); Object.assign(D['tratativas/conv_t0_2031-03-10'], { hora: '17:15', explicou: 'Segredo do técnico', combinado: 'Sair 15 min antes\nCumprir o almoço', revisar: '2031-03-25' });
+  const g = await abre({ D }); await g.vai('claudia/rel'); await g.selectOption('#rl-t', 'f');
+  assert.equal(await g.locator('#rl-cv option').count(), 1);
+  const v = await g.innerText('#rl-v');
+  assert.match(v, /Feedback ao técnico Ana Exemplo: conversa de 10\/03\/2031/); assert.match(v, /às 17:15/); assert.match(v, /análise de 01\/03\/2031 a 09\/03\/2031/);
+  assert.match(v, /houve atraso em 3 de 9 dias/); assert.match(v, /Sair 15 min antes\./); assert.match(v, /Em 25\/03\/2031/);
+  assert.doesNotMatch(v, /Segredo|Só você vê/);
+  await g.locator('[data-rp="i"]').uncheck(); assert.doesNotMatch(await g.innerText('#rl-v'), /houve atraso/);
+  await g.fill('#rl-o', 'Uso do uniforme'); assert.match(await g.innerText('#rl-v'), /Uso do uniforme/);
+  await g.selectOption('#rl-t', 'h'); assert.match(await g.innerText('#rl-v'), /Indicadores/); assert.ok(await g.locator('#rl-cv').isHidden()); assert.equal(await g.inputValue('#rl-o'), '');
+  assert.deepEqual(g.erros, []); await g.fim();
+});
+
+test('o Feedback avisa quando faltam combinado e data, e quando não há conversa feita', async () => {
+  const D = dados(); D['tratativas/conv_t0_2031-03-10'].combinado = '';
+  let g = await abre({ D }); await g.vai('claudia/rel'); await g.selectOption('#rl-t', 'f');
+  assert.match(await g.innerText('#rl-v'), /falta o que ficou combinado e a data da nova análise/);
+  await g.selectOption('#cl-e', 'b'); await g.waitForTimeout(150); assert.match(await g.innerText('#rl-v'), /Nenhuma conversa feita/); await g.fim();
+});
+
 test('o repositório não guarda telefone nem e-mail real', () => {
   for (const f of ['../index.html', '../README.md', '../AGENTS.md', '../DESIGN.md', '../firestore.rules', 'dados.js']) {
     const t = readFileSync(aqui(f), 'utf8');
