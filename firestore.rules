@@ -95,6 +95,19 @@ service cloud.firestore {
     match /assinaturas/{email} {
       allow read, write: if autorizado() && request.auth.token.email == email;
     }
+    // Robo do GPS. "gps" (andamento) e "estado" (memoria) so o robo grava, com a conta de servico.
+    // "pedido" guarda quem tocou em Sincronizar, com 5 minutos entre um pedido e outro.
+    // "botao" tem a chave que da a partida no robo. "locais" (onde os carros dormem) ninguem le por aqui.
+    match /robo/{id} {
+      allow get: if autorizado() && id in ['pedido', 'gps', 'botao'];
+      allow write: if dono() && id in ['botao', 'locais'];
+      allow create, update: if autorizado() && id == 'pedido'
+        && request.resource.data.keys().hasOnly(['quem', 'nome', 'em'])
+        && request.resource.data.quem == request.auth.token.email
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 60
+        && request.resource.data.em == request.time
+        && (resource == null || request.time > resource.data.em + duration.value(5, 'm'));
+    }
     // O historico so recebe linhas novas, sempre com o e-mail de quem fez.
     match /historico/{id} {
       allow read: if total();
