@@ -16,6 +16,12 @@
       if (a?.feita && !v.feita) return false;
       return eq(v) && (total() || D['tecnicos/' + v.id]?.equipe === v.equipe);
     }
+    if (!total() && ['analises', 'escalas', 'atividades', 'bases'].includes(c)) {
+      const da = x => meu().includes(x.equipe), tec = i => D['tecnicos/' + i]?.equipe === v.equipe;
+      if (!v) return ['escalas', 'atividades'].includes(c) && !!a && da(a);
+      if (!da(v) || (a && !da(a))) return false;
+      return c === 'analises' ? v.tipo === 'enc' && id === `enc_${v.mes}_${v.tecnico}` && tec(v.tecnico) : c === 'escalas' ? id === `${v.mes}__${v.equipe}` : c === 'atividades' ? tec(id) : id === v.equipe;
+    }
     return total() && c !== 'acessos';
   };
   const doc = p => ({ id: p.split('/').slice(1).join('/'), path: p, get: async () => { const [c, i] = p.split('/'); if (c === 'assinaturas' ? i !== u.email : c === 'documentos' ? !D[p] || !(total() || meu().includes(D[p].equipe)) : !total() && p !== 'acessos/' + u.email) nega(p); return { exists: !!D[p], data: () => D[p] }; } });

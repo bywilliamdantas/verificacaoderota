@@ -202,6 +202,52 @@ test('a agenda conectada acompanha o cronograma e só o dono do painel conecta',
   const h = await abre({ quem: GESTOR }); await liga(h); await h.vai('claudia/crono'); await h.selectOption('#cl-e', ''); await h.waitForTimeout(150); assert.equal(await h.locator('[data-ag]').count(), 0); await h.fim();
 });
 
+// arquivos inventados, no formato dos que o sistema de OS baixa
+const abertas = l => '<table><tr><th>protocolo_novo</th><th>responsavel</th><th>em_play</th><th>tipo_solicitacao</th></tr>' + l.map(([n, r, p]) => `<tr><td>${n}</td><td>${r}</td><td>${p}</td><td>REPARO</td></tr>`).join('') + '</table>';
+const encerradas = l => ['Protocolo', 'Status', 'Tipo Solicitação', 'Atendente', 'Dt Conclusão'].map(x => `"${x}"`).join(';') + '\n' + l.map(([n, r, d]) => `"${n}";"Encerrado";"REPARO";"${r}";"${d}"`).join('\n');
+const escala = l => {
+  const cel = (c, v) => typeof v === 'number' ? `<c r="${c}"><v>${v}</v></c>` : `<c r="${c}" t="inlineStr"><is><t>${v}</t></is></c>`, col = k => (k > 25 ? String.fromCharCode(64 + Math.floor(k / 26)) : '') + String.fromCharCode(65 + k % 26);
+  const d0 = Math.round((Date.UTC(2031, 2, 1) - Date.UTC(1899, 11, 30)) / 864e5), lin = [['COLABORADOR', ...Array.from({ length: 31 }, (_, i) => d0 + i)], ...l.map(n => [n, ...Array.from({ length: 31 }, (_, i) => i === 17 ? 'F' : 'T')])];
+  const arq = { 'xl/workbook.xml': '<workbook xmlns:r="r"><sheet name="x" r:id="r1"/></workbook>', 'xl/_rels/workbook.xml.rels': '<R><Relationship Id="r1" Target="s.xml"/></R>', 'xl/s.xml': `<w>${lin.map((r, i) => `<row>${r.map((v, k) => cel(col(k) + (i + 1), v)).join('')}</row>`).join('')}</w>` };
+  const loc = [], cen = []; let p = 0;
+  for (const [n, t] of Object.entries(arq)) { const nb = Buffer.from(n), tb = Buffer.from(t), h = Buffer.alloc(30), c = Buffer.alloc(46); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(nb.length, 26); c.writeUInt32LE(0x02014b50, 0); c.writeUInt32LE(tb.length, 20); c.writeUInt32LE(tb.length, 24); c.writeUInt16LE(nb.length, 28); c.writeUInt32LE(p, 42); loc.push(h, nb, tb); cen.push(c, nb); p += 30 + nb.length + tb.length; }
+  const f = Buffer.alloc(22); f.writeUInt32LE(0x06054b50, 0); f.writeUInt16LE(3, 8); f.writeUInt16LE(3, 10); f.writeUInt32LE(p, 16); return Buffer.concat([...loc, ...cen, f]);
+};
+const solta = async (g, name, b, em) => { await g.vai('dados'); await g.setInputFiles('#u-f', { name, mimeType: 'application/octet-stream', buffer: Buffer.from(b) }); await g.waitForTimeout(300); if (em) await g.locator('#u-l [data-em]').fill(em); const v = await g.innerText('#u-l'); const s = g.locator('#u-l [data-sv]'); if (await s.count()) { await s.click(); await g.waitForTimeout(500); } const f = await g.innerText('#u-l'); await g.locator('#u-l [data-tira]').click(); return [v, f]; };
+const banco = g => g.evaluate(() => JSON.parse(JSON.stringify(D)));
+
+test('o gestor importa as bases só da própria equipe, sem mexer nas outras', async () => {
+  const D0 = { ...dados(), 'atividades/t11': { equipe: 'b', lista: [{ n: '900', t: 'Reparo', play: false }] }, 'escalas/2031-03__b': { mes: '2031-03', equipe: 'b', t: { t11: { '01': 'T' } } } };
+  D0['config/geral'].os = { em: '2031-03-17T11:00:00.000Z', tecnicos: 9, iniciadas: 1 };
+  const g = await abre({ quem: GESTOR, D: D0 }), a0 = await banco(g);
+  // a tela tem só a importação
+  await g.vai('dados/bk'); assert.ok(await g.locator('#solta').isVisible()); assert.ok(await g.locator('#b-ok').isHidden()); assert.ok(await g.locator('#i-d').isHidden());
+  assert.ok(await g.locator('[data-sub=dados] [data-v=bk]').isHidden()); assert.ok(await g.locator('[data-sub=dados] [data-v=hi]').isHidden()); assert.ok(await g.locator('#aba-cadastro').isHidden());
+  assert.match(await g.innerText('#solta'), /só os técnicos da sua equipe/);
+  let [v, f] = await solta(g, 'os.xls', abertas([['1', 'ANA EXEMPLO', 'sim'], ['2', 'Ana Exemplo', 'nao'], ['3', 'Leo Exemplo', 'sim']]), '2031-03-18T09:10');
+  assert.match(v, /1 OS de fora da sua equipe não entra/); assert.doesNotMatch(v, /Leo/); assert.match(f, /Atividades de 1 técnico/);
+  [v, f] = await solta(g, 'enc.csv', encerradas([['7', 'Bruno Exemplo', '17/03/2031 10:00'], ['8', 'Leo Exemplo', '17/03/2031 11:00']])); assert.match(f, /1 OS encerrada/);
+  [v, f] = await solta(g, 'escala.xlsx', escala([...'Ana,Bruno,Carla,Davi,Elisa,Fabio,Leo'.split(',').map(n => n + ' Exemplo')])); assert.match(f, /Escala de Março de 2031 salva para 6 técnicos/);
+  const d = await banco(g);
+  assert.equal(d['atividades/t0'].lista.length, 2); assert.equal(d['analises/enc_2031-03_t1'].equipe, 'a'); assert.equal(Object.keys(d['escalas/2031-03__a'].t).length, 6); assert.equal(d['bases/a'].os.em, '2031-03-18T12:10:00.000Z'); assert.match(d['bases/a'].enc.ate, /^2031-03-17/);
+  for (const k of ['atividades/t11', 'escalas/2031-03__b', 'config/geral', 'analises/teste-t0', 'analises/teste-t11']) assert.deepEqual(d[k], a0[k], k);
+  assert.equal(d['analises/enc_2031-03_t11'], undefined); assert.equal(d['bases/b'], undefined); assert.deepEqual(await g.evaluate(() => window.NEGOU), []);
+  assert.match(await g.innerText('#bases'), /18\/03, 09:10/); await g.vai('os'); assert.match(await g.innerText('#o-q'), /18\/03, 09:10/);
+  // backup e dados prontos continuam só com quem vê tudo
+  [v] = await solta(g, 'x.json', '{"analises/teste-t0":{"titulo":"x"}}'); assert.match(v, /acesso a todas as equipes/);
+  assert.deepEqual(g.erros, []); await g.fim();
+});
+
+test('quem vê tudo importa para todas as equipes e o painel mostra quando as horas são diferentes', async () => {
+  const D0 = { ...dados(), 'bases/a': { equipe: 'a', os: { em: '2031-03-18T10:00:00.000Z' } }, 'atividades/t0': { equipe: 'a', lista: [] } }; D0['config/geral'].os = { em: '2031-03-18T12:00:00.000Z', tecnicos: 9, iniciadas: 1 };
+  const g = await abre({ D: D0 });
+  await g.vai('os'); assert.match(await g.innerText('#o-q'), /Equipe Azul: 18\/03, 07:00; Equipe Verde: 18\/03, 09:00/);
+  await g.selectOption('#o-e', 'b'); await g.waitForTimeout(150); assert.match(await g.innerText('#o-q'), /^Base de 18\/03, 09:00/);
+  const [v, f] = await solta(g, 'os.xls', abertas([['1', 'Ana Exemplo', 'sim'], ['3', 'Leo Exemplo', 'sim'], ['4', 'Fora Do Painel', 'nao']]), '2031-03-18T09:20'); assert.match(v, /Ficam de fora: Fora Do Painel \(1\)/); assert.match(f, /Atividades de 2 técnicos/);
+  const d = await banco(g); assert.equal(d['bases/a'].os.em, d['bases/b'].os.em); assert.equal(d['config/geral'].os.em, d['bases/a'].os.em); assert.equal(d['atividades/t11'].equipe, 'b');
+  assert.match(await g.innerText('#bases'), /18\/03, 09:20, 2 técnicos, 2 iniciadas/); assert.deepEqual(g.erros, []); await g.fim();
+});
+
 test('o repositório não guarda telefone nem e-mail real', () => {
   for (const f of ['../index.html', '../README.md', '../AGENTS.md', '../DESIGN.md', '../firestore.rules', 'dados.js']) {
     const t = readFileSync(aqui(f), 'utf8');

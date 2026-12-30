@@ -2,7 +2,7 @@
 import test, { before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds as pode, assertFails as nega } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { DONO, GESTOR, FORA } from './dados.js';
 const GERAL = 'geral@exemplo.test';
 let amb;
@@ -54,4 +54,20 @@ test('a assinatura de e-mail é só de quem importou', async () => {
   await pode(setDoc(em(como(GESTOR), 'assinaturas/' + GESTOR), { img: 'x' })); await pode(getDoc(em(como(GESTOR), 'assinaturas/' + GESTOR)));
   for (const m of [DONO, GERAL]) { await nega(getDoc(em(como(m), 'assinaturas/' + GESTOR))); await nega(setDoc(em(como(m), 'assinaturas/' + GESTOR), { img: 'y' })); }
   await nega(setDoc(em(como(FORA), 'assinaturas/' + FORA), { img: 'x' }));
+});
+test('o gestor importa OS abertas, encerradas e escala só da própria equipe', async () => {
+  const b = como(GESTOR), enc = { tipo: 'enc', mes: '2031-03', tecnico: 't0', equipe: 'a', dias: {} };
+  await amb.withSecurityRulesDisabled(async c => { const f = c.firestore(); await setDoc(doc(f, 'atividades/t9'), { equipe: 'b', lista: [] }); await setDoc(doc(f, 'escalas/2031-03__b'), { mes: '2031-03', equipe: 'b', t: {} }); await setDoc(doc(f, 'analises/leitura'), { tecnico: 't0', equipe: 'a' }); });
+  await pode(setDoc(em(b, 'atividades/t0'), { equipe: 'a', lista: [] })); await pode(setDoc(em(b, 'atividades/t0'), { equipe: 'a', lista: [1] })); await pode(deleteDoc(em(b, 'atividades/t0')));
+  await nega(setDoc(em(b, 'atividades/t9'), { equipe: 'a', lista: [] })); await nega(setDoc(em(b, 'atividades/t9'), { equipe: 'b', lista: [] })); await nega(deleteDoc(em(b, 'atividades/t9')));
+  await pode(setDoc(em(b, 'escalas/2031-03__a'), { mes: '2031-03', equipe: 'a', t: {} })); await nega(setDoc(em(b, 'escalas/2031-03__b'), { mes: '2031-03', equipe: 'a', t: {} })); await nega(deleteDoc(em(b, 'escalas/2031-03__b')));
+  await pode(setDoc(em(b, 'analises/enc_2031-03_t0'), enc)); await nega(setDoc(em(b, 'analises/enc_2031-03_t9'), { ...enc, tecnico: 't9' })); await nega(setDoc(em(b, 'analises/leitura'), enc)); await nega(deleteDoc(em(b, 'analises/leitura')));
+  await pode(setDoc(em(b, 'bases/a'), { equipe: 'a', os: {} })); await pode(getDoc(em(b, 'bases/a'))); await nega(setDoc(em(b, 'bases/b'), { equipe: 'b', os: {} })); await nega(setDoc(em(b, 'bases/b'), { equipe: 'a', os: {} }));
+  await nega(setDoc(em(b, 'rodadas/x'), { equipe: 'a' })); await nega(setDoc(em(b, 'tecnicos/t0'), { equipe: 'a' }));
+  await nega(setDoc(em(como(FORA), 'bases/a'), { equipe: 'a' })); await pode(setDoc(em(como(DONO), 'bases/sem'), { equipe: '', os: {} })); await pode(setDoc(em(como(GERAL), 'atividades/t9'), { equipe: 'b', lista: [] }));
+});
+test('o gestor grava a importação em lotes de 8 técnicos', async () => {
+  const b = como(GESTOR), l = [...Array(8).keys()].map(i => 'k' + i);
+  await amb.withSecurityRulesDisabled(async c => { for (const i of l) await setDoc(doc(c.firestore(), 'tecnicos/' + i), { equipe: 'a' }); });
+  const w = writeBatch(b); for (const i of l) w.set(em(b, 'atividades/' + i), { equipe: 'a', lista: [] }); w.set(em(b, 'historico/h'), { quem: GESTOR, em: serverTimestamp(), acao: 'x', alvo: '' }); await pode(w.commit());
 });
