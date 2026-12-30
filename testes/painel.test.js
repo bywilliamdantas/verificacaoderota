@@ -153,6 +153,46 @@ test('o cronograma leva conversa marcada e nova análise para o Google Agenda, s
   assert.deepEqual(g.erros, []); await g.fim();
 });
 
+test('a agenda conectada acompanha o cronograma e só o dono do painel conecta', async () => {
+  const liga = async g => {
+    g.ev = new Map(); g.ped = []; g.cria = 0;
+    await g.context().route('https://www.googleapis.com/calendar/**', async r => {
+      const q = r.request(), u = new URL(q.url()), m = q.method(), id = u.pathname.split('/events/')[1], b = q.postDataJSON(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      const ok = (json, status = 200) => r.fulfill({ status, headers: cors, ...(json ? { json } : {}) });
+      if (m === 'OPTIONS') return ok(null, 204); g.ped.push(m + ' ' + u.pathname);
+      if (g.cai) return ok({}, g.cai);
+      if (!u.pathname.includes('/events')) { g.cria++; return ok({ id: 'agenda' + g.cria }); }
+      if (m === 'GET') return g.some ? ok({}, 404) : ok({ items: [...g.ev.values()] });
+      if (m === 'PUT') return g.ev.has(id) ? (g.ev.set(id, b), ok(b)) : ok({}, 404);
+      if (m === 'POST') { g.some = false; g.ev.set(b.id, b); return ok(b); }
+      g.ev.delete(id); return ok(null, 204);
+    });
+    await g.evaluate(() => { window.AGENDA_ID = 'teste'; window.pedidos = []; window.google = { accounts: { oauth2: { hasGrantedAllScopes: () => true, revoke() {}, initTokenClient: o => ({ requestAccessToken() { window.pedidos.push(o.scope); setTimeout(() => o.callback({ access_token: 'x', expires_in: 3600 })); } }) } } }; });
+  };
+  const D = dados(); Object.assign(D['tratativas/conv_t0_2031-03-10'], { revisar: '2031-03-25', combinado: 'Segredo' });
+  const g = await abre({ D }); await liga(g); await g.vai('claudia/crono'); await g.selectOption('#cl-e', ''); await g.waitForTimeout(150);
+  await g.click('[data-ag="ag-con"]'); await g.waitForTimeout(500);
+  const nomes = () => [...g.ev.values()].map(x => x.summary).sort();
+  assert.deepEqual(await g.evaluate(() => window.pedidos), ['https://www.googleapis.com/auth/calendar.app.created']);
+  assert.deepEqual(nomes(), ['Conversa: Bruno Exemplo', 'Nova análise: Ana Exemplo']); assert.doesNotMatch(JSON.stringify([...g.ev.values()]), /Segredo/);
+  assert.match(await g.innerText('#cl-g'), /Agenda atualizada às/); assert.equal(await g.locator('#cl-g a').count(), 0);
+  for (const x of g.ev.keys()) assert.match(x, /^[0-9a-v]{5,1024}$/);
+  assert.deepEqual(await g.evaluate(() => D['assinaturas/' + window.QUEM].ag), { id: 'agenda1', eq: '' });
+  const n = g.ped.length; await g.click('[data-ag="ag-at"]'); await g.waitForTimeout(300); assert.equal(g.ped.length, n + 1, 'sem mudança, só lê');
+  // muda o dia: sai o antigo, entra o novo. Trocar a equipe da tela não apaga nada
+  await g.locator('#cl-c .dd button', { hasText: 'Bruno' }).click(); await g.fill('#k-d', '2031-03-20'); await g.click('#k-sv'); await g.waitForTimeout(1800);
+  assert.deepEqual(nomes(), ['Conversa: Bruno Exemplo', 'Nova análise: Ana Exemplo']); assert.equal([...g.ev.values()].find(x => /Bruno/.test(x.summary)).start.dateTime.slice(0, 10), '2031-03-20');
+  await g.selectOption('#cl-e', 'b'); await g.waitForTimeout(150); await g.click('[data-ag="ag-at"]'); await g.waitForTimeout(300); assert.equal(g.ev.size, 2);
+  await g.selectOption('#cl-e', ''); await g.waitForTimeout(150);
+  // combinado encerrado tira a nova análise; agenda apagada no Google é criada de novo
+  await g.vai('claudia/reg'); await g.locator('[data-fe]').first().click(); await g.waitForTimeout(1800); assert.deepEqual(nomes(), ['Conversa: Bruno Exemplo']);
+  await g.vai('claudia/crono'); g.some = true; g.ev.clear(); await g.click('[data-ag="ag-at"]'); await g.waitForTimeout(500); assert.equal(g.cria, 2); assert.equal(g.ev.size, 1);
+  g.cai = 401; await g.click('[data-ag="ag-at"]'); await g.waitForTimeout(400); assert.match(await g.innerText('#cl-g'), /autorização venceu/); g.cai = 0;
+  await g.click('[data-ag="ag-des"]'); await g.waitForTimeout(300); assert.match(await g.innerText('#cl-g'), /Desconectado/); assert.equal(g.ev.size, 1);
+  assert.deepEqual(g.erros, []); await g.fim();
+  const h = await abre({ quem: GESTOR }); await liga(h); await h.vai('claudia/crono'); await h.selectOption('#cl-e', ''); await h.waitForTimeout(150); assert.equal(await h.locator('[data-ag]').count(), 0); await h.fim();
+});
+
 test('o repositório não guarda telefone nem e-mail real', () => {
   for (const f of ['../index.html', '../README.md', '../AGENTS.md', '../DESIGN.md', '../firestore.rules', 'dados.js']) {
     const t = readFileSync(aqui(f), 'utf8');
