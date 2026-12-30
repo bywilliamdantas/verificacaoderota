@@ -255,3 +255,20 @@ test('o repositório não guarda telefone nem e-mail real', () => {
     assert.doesNotMatch(t, /\b85\s?9\d{4}-?\d{4}\b(?<!0000-?0000)/, f);
   }
 });
+
+test('Sincronizar GPS: só aparece com a chave, grava quem pediu, chama o robô e respeita 5 minutos', async () => {
+  let g = await abre({ quem: GESTOR }); assert.ok(await g.locator('#sinc').isHidden()); await g.fim();
+  g = await abre(); await g.vai('cadastro/ace'); await g.fill('#rob-c', 'curta'); await g.click('#f-rob button'); assert.match(await g.innerText('#rob-m'), /chave inteira/);
+  await g.fill('#rob-c', 'chave_inventada_para_teste_123'); await g.click('#f-rob button'); await g.waitForTimeout(200); await g.vai('rota'); assert.ok(await g.locator('#sinc').isVisible()); await g.fim();
+  const D = dados(); D['robo/botao'] = { chave: 'chave_inventada_para_teste_123' };
+  for (const [status, texto] of [[204, /Atualizando o GPS\. Pedido de Gestor Exemplo às 09:30/], [401, /chave do botão venceu/]]) {
+    g = await abre({ quem: GESTOR, D: JSON.parse(JSON.stringify(D)) }); const pediu = [];
+    await g.context().route('https://api.github.com/**', r => { if (r.request().method() === 'POST') pediu.push([r.request().url(), r.request().headers().authorization]); r.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } }); });
+    await g.click('#sinc'); await g.waitForTimeout(400);
+    assert.equal(pediu.length, 1); assert.match(pediu[0][0], /rota-robo\/actions\/workflows\/gps\.yml\/dispatches$/);
+    assert.match(await g.innerText('#sinc-t'), texto); assert.ok(await g.locator('#sinc').isDisabled());
+    assert.equal(await g.evaluate(() => D['robo/pedido'].quem), GESTOR); assert.deepEqual(g.erros, []);
+    if (status === 204) { await g.evaluate(() => { D['robo/gps'] = { estado: 'ok', por: 'Gestor Exemplo', fim: { toDate: () => new Date(Date.now() + 1e3) } }; }); await g.evaluate(() => firebase.firestore().batch().commit()); await g.waitForTimeout(200); assert.match(await g.innerText('#sinc-t'), /GPS sincronizado às 09:30, pedido de Gestor Exemplo/); assert.match(await g.innerText('#sinc'), /Sincronizar em 5 min/); }
+    await g.fim();
+  }
+});

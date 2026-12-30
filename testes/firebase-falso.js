@@ -5,6 +5,7 @@
   const nega = p => { window.NEGOU.push(p); throw { code: 'permission-denied' }; };
   const pode = (p, v) => {
     const [c, id] = p.split('/'), a = D[p];
+    if (c === 'robo') return id === 'pedido' ? !!v && (dono() || !!ficha()) && v.quem === u.email && (!a || Date.now() - a.em.toDate() > 3e5) : dono() && ['botao', 'locais'].includes(id);
     if (c === 'historico') return !!v && v.quem === u.email;
     if (c === 'assinaturas') return id === u.email;
     if (c === 'documentos' && a) return !v && dono();
@@ -24,7 +25,7 @@
     }
     return total() && c !== 'acessos';
   };
-  const doc = p => ({ id: p.split('/').slice(1).join('/'), path: p, get: async () => { const [c, i] = p.split('/'); if (c === 'assinaturas' ? i !== u.email : c === 'documentos' ? !D[p] || !(total() || meu().includes(D[p].equipe)) : !total() && p !== 'acessos/' + u.email) nega(p); return { exists: !!D[p], data: () => D[p] }; } });
+  const doc = p => ({ id: p.split('/').slice(1).join('/'), path: p, get: async () => { const [c, i] = p.split('/'); if (c === 'assinaturas' ? i !== u.email : c === 'documentos' ? !D[p] || !(total() || meu().includes(D[p].equipe)) : !total() && p !== 'acessos/' + u.email) nega(p); return { exists: !!D[p], data: () => D[p] }; }, onSnapshot(f) { const g = () => f({ exists: !!D[p], data: () => D[p] }); cb.push(g); setTimeout(g); return () => { cb = cb.filter(y => y !== g); }; } });
   const busca = (c, w) => ({
     doc: i => doc(c + '/' + (i || 'novo' + ++n)), where: (f, o, v) => busca(c, [...w, [f, o, v]]), orderBy() { return this; }, limit() { return this; },
     ok() { if (dono()) return true; if (c === 'acessos') return false; if (total()) return true; if (['equipes', 'config'].includes(c)) return !!ficha(); const e = w.find(x => x[0] === 'equipe'); return !!e && meu().includes(e[2]); },

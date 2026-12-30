@@ -71,3 +71,14 @@ test('o gestor grava a importação em lotes de 8 técnicos', async () => {
   await amb.withSecurityRulesDisabled(async c => { for (const i of l) await setDoc(doc(c.firestore(), 'tecnicos/' + i), { equipe: 'a' }); });
   const w = writeBatch(b); for (const i of l) w.set(em(b, 'atividades/' + i), { equipe: 'a', lista: [] }); w.set(em(b, 'historico/h'), { quem: GESTOR, em: serverTimestamp(), acao: 'x', alvo: '' }); await pode(w.commit());
 });
+test('robô do GPS: qualquer autorizado pede, com 5 minutos de intervalo, e ninguém lê os locais nem finge o andamento', async () => {
+  const b = como(GESTOR), p = { quem: GESTOR, nome: 'Gestor', em: serverTimestamp() }, velho = m => amb.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'robo/pedido'), { quem: DONO, nome: '', em: new Date(Date.now() - m * 6e4) }));
+  await pode(setDoc(em(b, 'robo/pedido'), p)); await nega(setDoc(em(como(DONO), 'robo/pedido'), { ...p, quem: DONO }));
+  await velho(4); await nega(setDoc(em(b, 'robo/pedido'), p)); await velho(6); await nega(setDoc(em(b, 'robo/pedido'), { ...p, quem: DONO })); await nega(setDoc(em(b, 'robo/pedido'), { ...p, em: new Date(0) })); await nega(setDoc(em(b, 'robo/pedido'), { ...p, mais: 1 }));
+  await nega(setDoc(em(como(FORA), 'robo/pedido'), { ...p, quem: FORA })); await pode(setDoc(em(b, 'robo/pedido'), p)); await nega(deleteDoc(em(b, 'robo/pedido')));
+  await pode(setDoc(em(como(DONO), 'robo/botao'), { chave: 'x' })); await pode(setDoc(em(como(DONO), 'robo/locais'), { x: 1 }));
+  for (const k of ['botao', 'gps', 'pedido']) { await pode(getDoc(em(b, 'robo/' + k))); await nega(getDoc(em(como(FORA), 'robo/' + k))); }
+  for (const k of ['locais', 'estado']) for (const q of [GESTOR, GERAL, DONO]) await nega(getDoc(em(como(q), 'robo/' + k)));
+  for (const q of [GESTOR, GERAL]) for (const k of ['botao', 'locais', 'gps', 'estado']) await nega(setDoc(em(como(q), 'robo/' + k), { x: 1 }));
+  await nega(setDoc(em(como(DONO), 'robo/gps'), { estado: 'ok' }));
+});
