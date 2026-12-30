@@ -9,3 +9,5 @@ window.FIREBASE = {
 };
 // Chave publica do App Check (reCAPTCHA Enterprise). So funciona no endereco do painel.
 window.APPCHECK = "6LeeZVMuAAAAAKQzXn4le7jbAXk1oykMwNVJribs";
+// ID publico do cliente do Google Agenda (modo pessoal: so a conta do dono do painel consegue autorizar). Nao e senha.
+window.AGENDA_ID = "337898451622-nm9ptpqr3f0giv8cpskv8u2anmbjrrjg.apps.googleusercontent.com";
