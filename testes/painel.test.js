@@ -172,9 +172,13 @@ test('a agenda conectada acompanha o cronograma e só o dono do painel conecta',
   const D = dados(); Object.assign(D['tratativas/conv_t0_2031-03-10'], { revisar: '2031-03-25', combinado: 'Segredo' });
   const g = await abre({ D }); await liga(g); await g.vai('claudia/crono'); await g.selectOption('#cl-e', ''); await g.waitForTimeout(150);
   await g.click('[data-ag="ag-con"]'); await g.waitForTimeout(500);
-  const nomes = () => [...g.ev.values()].map(x => x.summary).sort();
+  const todos = () => [...g.ev.values()].map(x => x.summary).sort(), ehSug = x => x.startsWith('Conversa sugerida: '), nomes = () => todos().filter(x => !ehSug(x)), sug = () => todos().filter(ehSug);
+  const dias = () => [...g.ev.values()].filter(x => ehSug(x.summary)).map(x => x.start.dateTime.slice(5, 16)).sort();
   assert.deepEqual(await g.evaluate(() => window.pedidos), ['https://www.googleapis.com/auth/calendar.app.created']);
   assert.deepEqual(nomes(), ['Conversa: Bruno Exemplo', 'Nova análise: Ana Exemplo']); assert.doesNotMatch(JSON.stringify([...g.ev.values()]), /Segredo/);
+  // as sugestões do cronograma vão junto, no mesmo dia e hora da tela
+  const tela = () => g.locator('#cl-c .dd').evaluateAll(l => l.flatMap(c => { const [d, m] = c.innerText.match(/(\d\d)\/(\d\d)/).slice(1); return [...c.querySelectorAll('button')].filter(b => /sugestão/.test(b.innerText)).map(b => `${m}-${d}T${b.innerText.match(/\d\d:\d\d/)[0]}`); }).sort());
+  assert.ok(sug().length > 0); assert.deepEqual(dias(), await tela()); const total = sug().length;
   assert.match(await g.innerText('#cl-g'), /Agenda atualizada às/); assert.equal(await g.locator('#cl-g a').count(), 0);
   for (const x of g.ev.keys()) assert.match(x, /^[0-9a-v]{5,1024}$/);
   assert.deepEqual(await g.evaluate(() => D['assinaturas/' + window.QUEM].ag), { id: 'agenda1', eq: '' });
@@ -182,13 +186,18 @@ test('a agenda conectada acompanha o cronograma e só o dono do painel conecta',
   // muda o dia: sai o antigo, entra o novo. Trocar a equipe da tela não apaga nada
   await g.locator('#cl-c .dd button', { hasText: 'Bruno' }).click(); await g.fill('#k-d', '2031-03-20'); await g.click('#k-sv'); await g.waitForTimeout(1800);
   assert.deepEqual(nomes(), ['Conversa: Bruno Exemplo', 'Nova análise: Ana Exemplo']); assert.equal([...g.ev.values()].find(x => /Bruno/.test(x.summary)).start.dateTime.slice(0, 10), '2031-03-20');
-  await g.selectOption('#cl-e', 'b'); await g.waitForTimeout(150); await g.click('[data-ag="ag-at"]'); await g.waitForTimeout(300); assert.equal(g.ev.size, 2);
+  await g.selectOption('#cl-e', 'b'); await g.waitForTimeout(150); await g.click('[data-ag="ag-at"]'); await g.waitForTimeout(300); assert.equal(nomes().length, 2); assert.equal(sug().length, total);
   await g.selectOption('#cl-e', ''); await g.waitForTimeout(150);
   // combinado encerrado tira a nova análise; agenda apagada no Google é criada de novo
   await g.vai('claudia/reg'); await g.locator('[data-fe]').first().click(); await g.waitForTimeout(1800); assert.deepEqual(nomes(), ['Conversa: Bruno Exemplo']);
-  await g.vai('claudia/crono'); g.some = true; g.ev.clear(); await g.click('[data-ag="ag-at"]'); await g.waitForTimeout(500); assert.equal(g.cria, 2); assert.equal(g.ev.size, 1);
+  await g.vai('claudia/crono'); g.some = true; g.ev.clear(); await g.click('[data-ag="ag-at"]'); await g.waitForTimeout(500); assert.equal(g.cria, 2); assert.equal(nomes().length, 1); assert.deepEqual(dias(), await tela());
+  // mudou o número de conversas por dia: as sugestões mudam de dia, sem repetir.
+  const antes = dias(); await g.selectOption('#cl-n', '1'); await g.waitForTimeout(1900); assert.notDeepEqual(dias(), antes); assert.deepEqual(dias(), await tela()); assert.equal(new Set(sug()).size, sug().length);
+  // sugestão marcada deixa de ser sugestão
+  await g.locator('#cl-c .dd button', { hasText: 'sugestão' }).first().click(); const um = (await g.evaluate(() => [...document.querySelectorAll('#cl-c .dd button')].find(b => /sugestão/.test(b.innerText)).innerText)).match(/\d\d:\d\d\s+(\S+)/)[1]; await g.click('#k-sv'); await g.waitForTimeout(1900);
+  assert.ok(nomes().some(x => x.startsWith('Conversa: ' + um))); assert.ok(!sug().some(x => x.includes(': ' + um + ' '))); const fim = g.ev.size;
   g.cai = 401; await g.click('[data-ag="ag-at"]'); await g.waitForTimeout(400); assert.match(await g.innerText('#cl-g'), /autorização venceu/); g.cai = 0;
-  await g.click('[data-ag="ag-des"]'); await g.waitForTimeout(300); assert.match(await g.innerText('#cl-g'), /Desconectado/); assert.equal(g.ev.size, 1);
+  await g.click('[data-ag="ag-des"]'); await g.waitForTimeout(300); assert.match(await g.innerText('#cl-g'), /Desconectado/); assert.equal(g.ev.size, fim);
   assert.deepEqual(g.erros, []); await g.fim();
   const h = await abre({ quem: GESTOR }); await liga(h); await h.vai('claudia/crono'); await h.selectOption('#cl-e', ''); await h.waitForTimeout(150); assert.equal(await h.locator('[data-ag]').count(), 0); await h.fim();
 });
