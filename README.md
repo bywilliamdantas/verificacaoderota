@@ -66,6 +66,7 @@ Assistente que lê os últimos 10 dias de trabalho de cada técnico e sugere com
 - `tratativas/clau_{id ou placa}` com `plano: true`: leitura escrita por IA (`leitura`, `abertura`, `perguntas`, `combinado`, `cuidado`, `dia`), importada pela tela Arquivos. O painel é público e não guarda chave de IA.
 - Impressão: roteiro (uso do supervisor) e pauta para o técnico, em uma folha, com resumo da análise, combinado e assinaturas. A pauta não leva a leitura, os cuidados nem o preparo.
 - Relatório: e-mail pronto em três tipos, Horários e permanência em casa (com as ações registradas), Produção (com meta por dia) e Feedback (uma conversa feita, com combinado e nova análise). Termina com a imagem de `assinaturas/{email}`, que só a própria pessoa lê, ou com o nome.
+- Google Agenda, no Cronograma: um link por conversa marcada ou nova análise, e um arquivo `.ics` com todas. Leva só nome, dia e hora. Não sincroniza.
 - Documento assinado: PDF de até 5 MB ou foto, até 5 por conversa. A conversa guarda só nome, tipo e tamanho em `docs`; o conteúdo fica em `documentos/{id}_{parte}` e só é lido ao abrir. Não entra no backup.
 - O e-mail nunca leva o motivo nem o que o técnico explicou.
 - Quem mora a 10 km ou mais do primeiro local, saiu antes do início e fez o trajeto no tempo normal é tratado como distância, mesmo se a margem do painel for mais dura.

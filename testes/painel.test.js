@@ -141,6 +141,18 @@ test('o documento assinado é guardado em partes, abre igual e só o responsáve
   assert.equal(await g.evaluate(() => Object.keys(D).filter(k => k.startsWith('documentos/')).length), 1); await g.fim();
 });
 
+test('o cronograma leva conversa marcada e nova análise para o Google Agenda, sem o conteúdo da conversa', async () => {
+  const D = dados(), f = D['tratativas/conv_t0_2031-03-10']; Object.assign(f, { revisar: '2031-03-25', combinado: 'Segredo combinado', explicou: 'Segredo explicado' });
+  Object.values(D).find(c => c.conversa && c.id === 't1' && !c.feita).hora = '23:15';
+  const g = await abre({ D }); await g.vai('claudia/crono');
+  const L = await g.locator('#cl-g a').evaluateAll(l => l.map(a => Object.fromEntries(new URL(a.href).searchParams)));
+  assert.equal(L.length, 2); assert.match(L[0].text, /^Conversa: /); assert.equal(L[0].dates, '20310320T021500Z/20310320T024500Z');
+  assert.equal(L[1].text, 'Nova análise: Ana Exemplo'); assert.equal(L[1].dates, '20310325/20310326'); assert.doesNotMatch(JSON.stringify(L), /Segredo/);
+  const [b] = await Promise.all([g.waitForEvent('download'), g.click('#cl-ics')]), i = readFileSync(await b.path(), 'utf8');
+  assert.equal(i.match(/BEGIN:VEVENT/g).length, 2); assert.match(i, /DTSTART;VALUE=DATE:20310325\r\n/); assert.doesNotMatch(i, /Segredo/);
+  assert.deepEqual(g.erros, []); await g.fim();
+});
+
 test('o repositório não guarda telefone nem e-mail real', () => {
   for (const f of ['../index.html', '../README.md', '../AGENTS.md', '../DESIGN.md', '../firestore.rules', 'dados.js']) {
     const t = readFileSync(aqui(f), 'utf8');
