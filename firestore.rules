@@ -38,9 +38,40 @@ service cloud.firestore {
     match /config/{id} { allow read: if autorizado(); allow write: if total(); }
     match /tecnicos/{id} { allow read: if daEquipe(resource.data.equipe); allow write: if total(); }
     match /rodadas/{id} { allow read: if daEquipe(resource.data.equipe); allow write: if total(); }
-    match /analises/{id} { allow read: if daEquipe(resource.data.equipe); allow write: if total(); }
-    match /escalas/{id} { allow read: if daEquipe(resource.data.equipe); allow write: if total(); }
-    match /atividades/{id} { allow read: if daEquipe(resource.data.equipe); allow write: if total(); }
+    // Quem e de uma equipe importa as bases dela: OS abertas, OS encerradas e escala.
+    // O registro antigo, se existir, tambem precisa ser da mesma equipe.
+    function eraDaEquipe() {
+      return resource == null || daEquipe(resource.data.equipe);
+    }
+    match /analises/{id} {
+      allow read: if daEquipe(resource.data.equipe);
+      allow write: if total();
+      // Das analises, a equipe so grava as OS encerradas (enc_) dos seus tecnicos.
+      allow create, update: if daEquipe(request.resource.data.equipe) && eraDaEquipe()
+        && request.resource.data.tipo == 'enc'
+        && id == 'enc_' + request.resource.data.mes + '_' + request.resource.data.tecnico
+        && request.resource.data.equipe == equipeDoTecnico(request.resource.data.tecnico);
+    }
+    match /escalas/{id} {
+      allow read: if daEquipe(resource.data.equipe);
+      allow write: if total();
+      allow create, update: if daEquipe(request.resource.data.equipe) && eraDaEquipe()
+        && id == request.resource.data.mes + '__' + request.resource.data.equipe;
+      allow delete: if daEquipe(resource.data.equipe);
+    }
+    match /atividades/{id} {
+      allow read: if daEquipe(resource.data.equipe);
+      allow write: if total();
+      allow create, update: if daEquipe(request.resource.data.equipe) && eraDaEquipe()
+        && request.resource.data.equipe == equipeDoTecnico(id);
+      allow delete: if daEquipe(resource.data.equipe);
+    }
+    // Hora da ultima importacao de cada equipe.
+    match /bases/{id} {
+      allow read: if daEquipe(resource.data.equipe);
+      allow write: if total();
+      allow create, update: if daEquipe(id) && request.resource.data.equipe == id;
+    }
     match /tratativas/{id} {
       allow read: if daEquipe(resource.data.equipe);
       allow create: if total() || (daEquipe(request.resource.data.equipe)
