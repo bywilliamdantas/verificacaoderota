@@ -248,6 +248,21 @@ test('quem vê tudo importa para todas as equipes e o painel mostra quando as ho
   assert.match(await g.innerText('#bases'), /18\/03, 09:20, 2 técnicos, 2 iniciadas/); assert.deepEqual(g.erros, []); await g.fim();
 });
 
+test('sugestão de saída: conta só o que faltou sair antes, com o trajeto no tempo normal', async () => {
+  const D = dados(), poe = (id, L, base) => { const a = D['analises/teste-' + id], l = a.linhas; if (base) a.base = base; L.forEach(([o, ch], i) => { const q = l[l.length - 1 - i].split('|'); q[1] = q[9] = o; q[7] = ch; q[10] = 9; q[11] = 20; q[12] = 24; l[l.length - 1 - i] = q.join('|'); }); };
+  const bom = Array(10).fill(['07:30', '07:50']);
+  poe('t0', [['07:52', '08:12'], ['07:55', '08:15'], ['07:50', '08:10'], ['07:35', '08:50'], ...bom.slice(4)]); // 3 dias tarde (12, 15 e 10 min) e 1 com demora no caminho
+  poe('t1', bom); poe('t2', [['07:55', '08:15'], ['07:55', '08:15'], ...bom.slice(2)]); // nada a sugerir com 0 ou 2 atrasos
+  poe('t3', [['08:08', ''], ['08:12', ''], ['08:05', ''], ...bom.slice(3)], 'empresa');
+  poe('t4', [['07:35', '08:50'], ['07:35', '08:50'], ['07:35', '08:50'], ...bom.slice(3)]); // só demora no caminho: sair antes não é o ajuste
+  poe('t5', [['09:15', '09:35'], ['09:15', '09:35'], ['09:15', '09:35'], ...bom.slice(3)]); // mais de 1 hora não vira horário de saída
+  const g = await abre({ D }); await g.vai('analises/at'); const l = await g.innerText('.sugt');
+  assert.match(l, /Fabio Exemplo\s+09:15\s+Rever a primeira OS\s+Mais de 1h/);
+  assert.match(l, /Ana Exemplo\s+07:52\s+07:35\s+15 min\s+3 de 4 atrasos/); assert.match(l, /Davi Exemplo\s+08:08\s+07:50\s+15 min\s+3 de 3/); for (const n of ['Bruno', 'Carla', 'Elisa']) assert.doesNotMatch(l, new RegExp(n));
+  await g.locator('.sugt [data-at=t0]').click(); await g.waitForTimeout(200); const f = await g.innerText('.sga');
+  assert.match(f, /Sair 15 min mais cedo/); assert.match(f, /Em mais 1 dia ele saiu a tempo e a demora foi no caminho/); assert.deepEqual(g.erros, []); await g.fim();
+});
+
 test('o repositório não guarda telefone nem e-mail real', () => {
   for (const f of ['../index.html', '../README.md', '../AGENTS.md', '../DESIGN.md', '../firestore.rules', 'dados.js']) {
     const t = readFileSync(aqui(f), 'utf8');
